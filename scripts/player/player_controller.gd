@@ -57,6 +57,10 @@ var familiar: ArcaneFamiliar
 var slash_vfx: MeshInstance3D
 var lock_reticle: MeshInstance3D
 var tempest_ring: MeshInstance3D
+var aegis_dome: MeshInstance3D
+var aegis_ring: MeshInstance3D
+var _prev_shield_active: bool = false
+var _aegis_pop_timer: float = 0.0
 var _last_interact_prompt: String = ""
 var _guide_bob_t: float = 0.0
 
@@ -201,6 +205,53 @@ func _build_rig() -> void:
 	tempest_ring.scale = Vector3(1.0, 0.25, 1.0)
 	tempest_ring.visible = false
 	add_child(tempest_ring)
+
+	# 3D Translucent Cyan Aegis Energy Dome (visible during Skill 3 cast & while absorb_shield > 0)
+	aegis_dome = MeshInstance3D.new()
+	aegis_dome.name = "AegisShieldDome"
+	var d_sph := SphereMesh.new()
+	d_sph.radius = 1.24
+	d_sph.height = 2.36
+	d_sph.radial_segments = 24
+	d_sph.rings = 14
+	if ResourceLoader.exists("res://assets/shaders/status_aura.gdshader"):
+		var dmat := ShaderMaterial.new()
+		dmat.shader = load("res://assets/shaders/status_aura.gdshader") as Shader
+		dmat.set_shader_parameter("status_color", Color(0.24, 0.92, 1.0, 0.92))
+		dmat.set_shader_parameter("pulse_rate", 4.4)
+		d_sph.material = dmat
+	else:
+		var dmat_fb := StandardMaterial3D.new()
+		dmat_fb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dmat_fb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dmat_fb.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		dmat_fb.albedo_color = Color(0.26, 0.90, 1.0, 0.36)
+		d_sph.material = dmat_fb
+	aegis_dome.mesh = d_sph
+	aegis_dome.position = Vector3(0.0, 1.08, 0.0)
+	aegis_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aegis_dome.visible = false
+	add_child(aegis_dome)
+
+	aegis_ring = MeshInstance3D.new()
+	aegis_ring.name = "AegisShieldRing"
+	var ar_torus := TorusMesh.new()
+	ar_torus.inner_radius = 1.12
+	ar_torus.outer_radius = 1.32
+	ar_torus.rings = 24
+	ar_torus.ring_segments = 6
+	var armat := StandardMaterial3D.new()
+	armat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	armat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	armat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	armat.albedo_color = Color(0.38, 0.96, 1.0, 0.72)
+	ar_torus.material = armat
+	aegis_ring.mesh = ar_torus
+	aegis_ring.position = Vector3(0.0, 0.22, 0.0)
+	aegis_ring.scale = Vector3(1.0, 0.25, 1.0)
+	aegis_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aegis_ring.visible = false
+	add_child(aegis_ring)
 
 	# Floating golden 3D Lock-On Ring
 	lock_reticle = MeshInstance3D.new()
@@ -542,6 +593,7 @@ func _process(delta: float) -> void:
 	_update_camera_shake()
 	_update_lock_on(delta)
 	_update_dynamic_camera(delta)
+	_update_aegis_dome(delta)
 	if not controls_enabled or state == State.DEAD:
 		_touch_look_pending = Vector2.ZERO
 		return
@@ -591,6 +643,37 @@ func _update_dynamic_camera(delta: float) -> void:
 			knight_model.visible = false
 		elif hit_len > 2.15:
 			knight_model.visible = true
+
+
+func _update_aegis_dome(delta: float) -> void:
+	if aegis_dome == null:
+		return
+	if _aegis_pop_timer > 0.0:
+		_aegis_pop_timer = maxf(0.0, _aegis_pop_timer - delta)
+	var shield_active := (state != State.DEAD) and (GameManager.absorb_shield > 0.05 or _aegis_pop_timer > 0.0)
+	if _prev_shield_active and not shield_active and state != State.DEAD:
+		# Crisp cyan shatter burst when Aegis Barrier breaks!
+		VFXManager.spawn_burst(global_position + Vector3(0.0, 1.05, 0.0), Color(0.38, 0.95, 1.0), 14, 5.4, 0.12, 0.36)
+		AudioManager.play_sfx("block_parry", 0.14, -1.0)
+	_prev_shield_active = shield_active
+	aegis_dome.visible = shield_active
+	if aegis_ring != null:
+		aegis_ring.visible = shield_active
+	if not shield_active:
+		return
+	var t_now := Time.get_ticks_msec() * 0.001
+	var sc := 1.0 + sin(t_now * 4.5) * 0.035
+	if _aegis_pop_timer > 0.30:
+		var prog := clampf((0.55 - _aegis_pop_timer) / 0.25, 0.0, 1.0)
+		sc = lerpf(0.35, 1.14, prog)
+	elif _aegis_pop_timer > 0.0:
+		var settle := clampf((0.30 - _aegis_pop_timer) / 0.30, 0.0, 1.0)
+		sc = lerpf(1.14, 1.0, settle)
+	aegis_dome.scale = Vector3.ONE * sc
+	aegis_dome.rotation.y += delta * 1.4
+	if aegis_ring != null:
+		aegis_ring.scale = Vector3(sc, 0.25, sc)
+		aegis_ring.rotation.y -= delta * 2.8
 
 
 func _physics_process(delta: float) -> void:
@@ -882,17 +965,22 @@ func try_cast_skill(idx: int) -> bool:
 			_play_anim("2H_Melee_Attack_Spin", true)
 			AudioManager.play_sfx("swing_heavy", 0.06, 2.5)
 		1: # Meteor Fireball (Auto-Aim + Massive 4.0m AoE Blast!)
-			_skill_duration = 0.38
-			_play_anim("Spellcast_Shoot", true)
+			_skill_duration = 0.44
+			_play_anim("Throw", true)
+			VFXManager.spawn_burst(global_position + Vector3(0.0, 1.25, 0.0), Color(1.0, 0.46, 0.14), 8, 3.2, 0.10, 0.26)
 			AudioManager.play_sfx("portal_activate", 0.12, -1.0)
-		2: # Aegis Frost-Nova (35% Max HP Shield + Poison/Burn Cure + 5.5m Frost Stun!)
-			_skill_duration = 0.46
-			_play_anim("Spellcast_Raise", true)
+		2: # Aegis Frost-Nova (Visible Shield Slam + Glowing 3D Aegis Dome + 5.5m Frost Stun!)
+			_skill_duration = 0.54
+			_aegis_pop_timer = 0.55
+			_play_anim("Block_Attack", true)
+			AudioManager.play_sfx("block_parry", 0.06, 1.8)
 			AudioManager.play_sfx("shrine_upgrade", 0.06, 2.5)
 		3: # Phantom Dash Strike (Auto-Target Critical Blink + 35% CD Refund on Kill!)
-			_skill_duration = 0.32
-			_invuln_timer = 0.45
-			_play_anim("Dodge_Forward", true)
+			_skill_duration = 0.34
+			_invuln_timer = 0.48
+			var w_st := GameManager.get_equipped_weapon().style
+			_play_anim("2H_Melee_Attack_Stab" if w_st == "2h_heavy" else "1H_Melee_Attack_Stab", true)
+			slash_vfx.visible = true
 			AudioManager.play_sfx("swing_heavy", 0.14, 2.0)
 			_grant_phantom_step_if_unlocked()
 	return true
@@ -1427,8 +1515,14 @@ func _die() -> void:
 	if status != null:
 		status.clear_all()
 	_tempest_remaining = 0.0
+	_aegis_pop_timer = 0.0
+	_prev_shield_active = false
 	if tempest_ring:
 		tempest_ring.visible = false
+	if aegis_dome:
+		aegis_dome.visible = false
+	if aegis_ring:
+		aegis_ring.visible = false
 	_is_blocking = false
 	_clear_lock_on()
 	slash_vfx.visible = false
@@ -1459,6 +1553,18 @@ func trigger_use_potion() -> void:
 	if GameManager.use_consumable():
 		AudioManager.play_sfx("potion", 0.06)
 		VFXManager.spawn_heal_aura(global_position)
+
+
+func get_active_interactable() -> Node:
+	if _active_interactable != null and is_instance_valid(_active_interactable):
+		return _active_interactable
+	return null
+
+
+func get_active_interactable_world_pos() -> Vector3:
+	if _active_interactable != null and is_instance_valid(_active_interactable) and _active_interactable is Node3D:
+		return (_active_interactable as Node3D).global_position
+	return global_position
 
 
 func trigger_interact() -> void:
