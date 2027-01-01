@@ -244,10 +244,11 @@ func _on_damaged(amount: float, source_pos: Vector3, poise_broken: bool) -> void
 func _on_died() -> void:
 	GameManager.forge_golem_defeated_flag = true
 	GameManager.boss_health_changed.emit(0.0, health.max_hp, current_phase)
-	GameManager.unlock_weapon("vulcan_maul")
+	GameManager.add_gold(240)
+	GameManager.add_consumable("power_potion", 2)
 	GameManager.add_key("abyssal_core_key", "Abyssal Core Key")
 	GameManager.boss_defeated.emit()
-	GameManager.toast_requested.emit("INFERNAL FORGE GOLEM DESTROYED! Claimed Vulcan's Mythic Maul!", Color(1.0, 0.62, 0.16))
+	GameManager.notify_sub_boss_defeated()
 	VFXManager.spawn_shockwave_ring(global_position, 8.0, Color(1.0, 0.45, 0.10), 0.90)
 	AudioManager.play_sfx("portal_activate", 0.05, 2.5)
 	AudioManager.play_music("explore", 2.0)

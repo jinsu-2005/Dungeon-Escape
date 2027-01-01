@@ -616,22 +616,11 @@ func _drop_loot() -> void:
 		get_parent().add_child(pickup)
 		pickup.global_position = global_position + Vector3(randf_range(-0.4, 0.4), 0.35, randf_range(-0.4, 0.4))
 	if randf() < potion_drop_chance:
-		var pot_type := "health_potion" if randf() < 0.70 else "stamina_tonic"
+		var roll := randf()
+		var pot_type := "health_potion" if roll < 0.72 else ("power_potion" if roll < 0.86 else "shield_potion")
 		var pot := PickupItem.create_pickup(pot_type, 1)
 		get_parent().add_child(pot)
 		pot.global_position = global_position + Vector3(randf_range(-0.5, 0.5), 0.35, randf_range(-0.5, 0.5))
-	if is_boss_enemy or randf() < rune_drop_chance:
-		var rtypes: Array[String] = ["ember", "frost", "venom", "blood", "thunder", "fortune"]
-		var chosen_t: String = rtypes[randi() % rtypes.size()]
-		var rar := "uncommon"
-		var roll := randf()
-		if is_boss_enemy:
-			rar = "mythic" if GameManager.ng_plus_tier > 0 else "epic"
-		elif is_elite or roll > 0.85:
-			rar = "epic" if roll > 0.94 else "rare"
-		var rune_drop := PickupItem.create_gear_pickup("rune", chosen_t, rar)
-		get_parent().add_child(rune_drop)
-		rune_drop.global_position = global_position + Vector3(randf_range(-0.45, 0.45), 0.42, randf_range(-0.45, 0.45))
 
 
 func _play_anim(clip_name: String, force_restart: bool = false) -> void:

@@ -242,10 +242,9 @@ func _on_died() -> void:
 	GameManager.boss_health_changed.emit(0.0, health.max_hp, current_phase)
 	GameManager.boss_defeated.emit()
 	if GameManager.game_mode == "campaign":
-		GameManager.unlock_weapon("astral_greatspear")
+		GameManager.add_gold(320)
+		GameManager.add_consumable("shield_potion", 2)
 		GameManager.add_key("starlight_sigil", "Starlight Sigil")
-		GameManager.grant_armor("seraph_helm", true)
-		GameManager.grant_rune("thunder", "mythic")
+		GameManager.notify_sub_boss_defeated()
 		AudioManager.play_music("explore", 1.5)
-		GameManager.toast_requested.emit("THE ASTRAL SERAPH CONQUERED! Claimed Starlight Astral Greatspear!", Color(1.0, 0.88, 0.36))
 	super._on_died()

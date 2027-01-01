@@ -361,78 +361,10 @@ func _sync_armor_visuals() -> void:
 func _sync_weapon_visuals(weapon_id: String) -> void:
 	if knight_model == null:
 		return
-	for node_name: String in ["1H_Sword_Offhand", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "1H_Sword", "Badge_Shield"]:
-		var n := knight_model.find_child(node_name, true, false) as Node3D
-		if n:
-			n.visible = false
 	for custom_n in [battleaxe_node, staff_node, dagger_r_node, dagger_l_node, crossbow_node, quiver_node, vulcan_maul_node, frost_shield_node, venom_cleaver_node, mire_shield_node, astral_spear_node]:
 		if custom_n != null:
 			(custom_n as Node3D).visible = false
-
-	var sword_1h := knight_model.find_child("1H_Sword", true, false) as MeshInstance3D
-	if sword_1h != null:
-		sword_1h.material_override = null
-
-	match weapon_id:
-		"battleaxe":
-			if battleaxe_node:
-				battleaxe_node.visible = true
-		"greatsword":
-			var gs := knight_model.find_child("2H_Sword", true, false) as Node3D
-			if gs:
-				gs.visible = true
-		"ember_staff":
-			if staff_node:
-				staff_node.visible = true
-		"twin_daggers":
-			if dagger_r_node and dagger_l_node:
-				dagger_r_node.visible = true
-				dagger_l_node.visible = true
-			else:
-				if sword_1h:
-					sword_1h.visible = true
-				var off_s := knight_model.find_child("1H_Sword_Offhand", true, false) as Node3D
-				if off_s:
-					off_s.visible = true
-		"heavy_arbalest":
-			if crossbow_node:
-				crossbow_node.visible = true
-			if quiver_node:
-				quiver_node.visible = true
-		"frostmourne_blade":
-			if sword_1h:
-				sword_1h.visible = true
-				var fmat := StandardMaterial3D.new()
-				fmat.albedo_color = Color(0.55, 0.94, 1.0)
-				fmat.metallic = 0.82
-				fmat.roughness = 0.14
-				fmat.emission_enabled = true
-				fmat.emission = Color(0.24, 0.84, 1.0)
-				fmat.emission_energy_multiplier = 1.4
-				sword_1h.material_override = fmat
-			if frost_shield_node:
-				frost_shield_node.visible = true
-			else:
-				var spk := knight_model.find_child("Spike_Shield", true, false) as Node3D
-				if spk:
-					spk.visible = true
-		"vulcan_maul":
-			if vulcan_maul_node:
-				vulcan_maul_node.visible = true
-		"venomfang_cleaver":
-			if venom_cleaver_node:
-				venom_cleaver_node.visible = true
-			if mire_shield_node:
-				mire_shield_node.visible = true
-		"astral_greatspear":
-			if astral_spear_node:
-				astral_spear_node.visible = true
-		_:
-			if sword_1h:
-				sword_1h.visible = true
-			var badge_shield := knight_model.find_child("Badge_Shield", true, false) as Node3D
-			if badge_shield:
-				badge_shield.visible = true
+	apply_sword_visuals_to_knight(knight_model, weapon_id)
 
 	var w := GameManager.get_equipped_weapon()
 	if slash_vfx and slash_vfx.mesh is TorusMesh:
@@ -441,6 +373,67 @@ func _sync_weapon_visuals(weapon_id: String) -> void:
 			(mat as ShaderMaterial).set_shader_parameter("trail_color", w.trail_color)
 		elif mat is StandardMaterial3D:
 			(mat as StandardMaterial3D).albedo_color = Color(w.trail_color.r, w.trail_color.g, w.trail_color.b, 0.45)
+
+
+static func apply_sword_visuals_to_knight(knight_root: Node3D, weapon_id: String) -> void:
+	if knight_root == null:
+		return
+	for node_name: String in ["1H_Sword_Offhand", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "1H_Sword", "Badge_Shield"]:
+		var n := knight_root.find_child(node_name, true, false) as Node3D
+		if n:
+			n.visible = false
+
+	var sword_1h := knight_root.find_child("1H_Sword", true, false) as MeshInstance3D
+	var sword_2h := knight_root.find_child("2H_Sword", true, false) as MeshInstance3D
+	if sword_1h != null:
+		sword_1h.material_override = null
+	if sword_2h != null:
+		sword_2h.material_override = null
+
+	var wid := GameManager.normalize_weapon_id(weapon_id)
+	match wid:
+		"rare_sword":
+			if sword_2h:
+				sword_2h.visible = true
+				var rmat := StandardMaterial3D.new()
+				rmat.albedo_color = Color(0.54, 0.84, 1.0)
+				rmat.metallic = 0.86
+				rmat.roughness = 0.18
+				rmat.emission_enabled = true
+				rmat.emission = Color(0.20, 0.62, 1.0)
+				rmat.emission_energy_multiplier = 0.95
+				sword_2h.material_override = rmat
+		"epic_sword":
+			if sword_1h:
+				sword_1h.visible = true
+				var emat := StandardMaterial3D.new()
+				emat.albedo_color = Color(0.84, 0.56, 1.0)
+				emat.metallic = 0.88
+				emat.roughness = 0.14
+				emat.emission_enabled = true
+				emat.emission = Color(0.72, 0.28, 1.0)
+				emat.emission_energy_multiplier = 1.45
+				sword_1h.material_override = emat
+			var spk := knight_root.find_child("Spike_Shield", true, false) as Node3D
+			if spk:
+				spk.visible = true
+		"legendary_sword":
+			if sword_2h:
+				sword_2h.visible = true
+				var lmat := StandardMaterial3D.new()
+				lmat.albedo_color = Color(1.0, 0.88, 0.44)
+				lmat.metallic = 0.94
+				lmat.roughness = 0.14
+				lmat.emission_enabled = true
+				lmat.emission = Color(1.0, 0.72, 0.16)
+				lmat.emission_energy_multiplier = 1.85
+				sword_2h.material_override = lmat
+		_:
+			if sword_1h:
+				sword_1h.visible = true
+			var badge_shield := knight_root.find_child("Badge_Shield", true, false) as Node3D
+			if badge_shield:
+				badge_shield.visible = true
 
 
 func set_touch_move_vector(vec: Vector2) -> void:

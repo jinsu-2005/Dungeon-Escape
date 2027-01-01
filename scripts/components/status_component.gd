@@ -38,14 +38,14 @@ const STATUS_META: Dictionary = {
 		"description": "Chills movement and attack speed. At 3 stacks, triggers SHATTER for massive burst damage and stagger.",
 	},
 	"poison": {
-		"title": "Venom",
+		"title": "Poison",
 		"short": "PSN",
 		"is_buff": false,
-		"max_stacks": 5,
-		"default_duration": 6.0,
-		"tick_interval": 0.60,
+		"max_stacks": 3,
+		"default_duration": 4.0,
+		"tick_interval": 0.85,
 		"color": Color(0.36, 0.94, 0.34),
-		"description": "Corrosive toxin deals Acid damage over time, shreds armor (+8% damage taken/stack), and weakens healing.",
+		"description": "Mild toxin deals periodic damage. Cured instantly by Health Potions.",
 	},
 	"bleed": {
 		"title": "Bleed",
@@ -244,6 +244,9 @@ func apply_status(
 	if source_is_player and not is_player_owner and status_id in [STATUS_POISON, STATUS_BLEED] and GameManager.equipment.has_set_bonus("blighted_stalker", 2):
 		effective_power *= 1.25
 	var max_stacks: int = int(meta.get("max_stacks", 3))
+	if is_player_owner and status_id == STATUS_POISON:
+		max_stacks = mini(max_stacks, 2)
+		dur = minf(dur, 4.0)
 	var prev_stacks: int = 0
 	var tick_accum: float = 0.0
 
@@ -419,6 +422,8 @@ func _execute_dot_tick(status_id: String, entry: Dictionary, meta: Dictionary) -
 			dmg = power * (0.55 + 0.30 * float(stacks))
 		STATUS_POISON:
 			dmg = power * (0.45 + 0.25 * float(stacks))
+			if is_player_owner:
+				dmg *= 0.55
 		STATUS_BLEED:
 			dmg = power * (0.38 + 0.22 * float(stacks))
 		_:
@@ -488,7 +493,7 @@ func get_damage_taken_multiplier() -> float:
 	var mult := 1.0
 	if _active.has(STATUS_POISON):
 		var st := get_stacks(STATUS_POISON)
-		mult += 0.08 * float(st) # Up to +40% armor shred vulnerability
+		mult += (0.04 if is_player_owner else 0.08) * float(st)
 	if _active.has(STATUS_SUPERHEATED):
 		mult *= 0.72
 	return mult
@@ -502,8 +507,6 @@ func get_incoming_crit_bonus() -> float:
 
 
 func get_healing_multiplier() -> float:
-	if _active.has(STATUS_POISON):
-		return 0.60
 	return 1.0
 
 

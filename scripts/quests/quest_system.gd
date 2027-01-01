@@ -1,70 +1,62 @@
 class_name QuestSystem
 extends RefCounted
 
-# Branching NPC Dialogue Engine, 12 Quests & Bounties across 3 Hub NPCs
-# (Master Blacksmith Torin, Archivist Lyra, Relic Hunter Vex),
-# 16 Collectible Dungeon Lore Tomes, and 14-Species Bestiary & Mastery Codex.
+# Streamlined 8-Quest System across 4 Hub NPCs (2 quests per NPC).
+# Meeting/talking to an NPC (or entering their wing) unlocks ALL of that NPC's quests.
+# All rewards are clean Gold + Potions (never weapons, armor, or runes).
 
 const NPC_DB: Dictionary = {
-	"torin": {
-		"id": "torin",
-		"name": "Blacksmith Torin",
-		"title": "Master Forger",
-		"model": "res://assets/models/characters/Barbarian.glb",
-		"accent": Color(1.0, 0.52, 0.18),
-		"greeting": "Need stronger gear? Help me clear the Abyssal Forge and I will craft you fiery armor!",
-		"quests": ["q_torin_forge_scout", "q_torin_rune_craft", "q_torin_magma_cull", "q_torin_golem_heart"],
+	"vex": {
+		"id": "vex",
+		"name": "Hunter Vex",
+		"title": "Dungeon Scout",
+		"model": "res://assets/models/characters/Rogue_Hooded.glb",
+		"accent": Color(0.46, 0.94, 0.54),
+		"greeting": "Clear monsters and defeat the Crypt Necrolord for Gold & Potions!",
+		"quests": ["q_vex_crypt_cull", "q_vex_necrolord"],
 	},
 	"lyra": {
 		"id": "lyra",
 		"name": "Archivist Lyra",
-		"title": "Lore Keeper",
+		"title": "Ice Vault Guide",
 		"model": "res://assets/models/characters/Mage.glb",
 		"accent": Color(0.42, 0.88, 1.0),
-		"greeting": "Find the glowing Lore Books and stop the Frost Lich in the eastern ice halls.",
-		"quests": ["q_lyra_first_tomes", "q_lyra_rime_expedition", "q_lyra_wraith_banish", "q_lyra_lich_sovereign"],
+		"greeting": "Defeat the Frost Lich in the Frozen Catacombs to break his Ice Seal!",
+		"quests": ["q_lyra_ice_foes", "q_lyra_frost_lich"],
 	},
-	"vex": {
-		"id": "vex",
-		"name": "Hunter Vex",
-		"title": "Bounty Broker",
-		"model": "res://assets/models/characters/Rogue_Hooded.glb",
-		"accent": Color(0.56, 0.94, 0.48),
-		"greeting": "Ready for bounties? Defeat monsters and bosses for fast weapons and Mythic gear.",
-		"quests": ["q_vex_crypt_cull", "q_vex_shadow_hunt", "q_vex_endless_trial", "q_vex_boss_gauntlet"],
+	"torin": {
+		"id": "torin",
+		"name": "Blacksmith Torin",
+		"title": "Forge Master",
+		"model": "res://assets/models/characters/Barbarian.glb",
+		"accent": Color(1.0, 0.56, 0.22),
+		"greeting": "Power up at a Blue Shrine and smash the Forge Golem in the west!",
+		"quests": ["q_torin_shrine_upgrade", "q_torin_forge_golem"],
 	},
 	"morwen": {
 		"id": "morwen",
 		"name": "Alchemist Morwen",
 		"title": "Mire & Star Seer",
 		"model": "res://assets/models/characters/Rogue.glb",
-		"accent": Color(0.36, 0.96, 0.44),
-		"greeting": "Clear the Blighted Mire to the south, then climb to the Astral Citadel in the north!",
-		"quests": ["q_morwen_mire_descent", "q_morwen_matriarch_purge", "q_morwen_astral_ascent", "q_morwen_seraph_crown"],
+		"accent": Color(0.40, 0.96, 0.56),
+		"greeting": "Purge the Blighted Matriarch and conquer the Astral Seraph for big Gold rewards!",
+		"quests": ["q_morwen_matriarch", "q_morwen_seraph"],
 	},
 }
 
 const QUEST_ORDER: Array[String] = [
 	"q_vex_crypt_cull",
-	"q_lyra_first_tomes",
-	"q_torin_rune_craft",
-	"q_lyra_rime_expedition",
-	"q_lyra_wraith_banish",
-	"q_lyra_lich_sovereign",
-	"q_torin_forge_scout",
-	"q_torin_magma_cull",
-	"q_torin_golem_heart",
-	"q_vex_shadow_hunt",
-	"q_vex_endless_trial",
-	"q_vex_boss_gauntlet",
-	"q_morwen_mire_descent",
-	"q_morwen_matriarch_purge",
-	"q_morwen_astral_ascent",
-	"q_morwen_seraph_crown",
+	"q_vex_necrolord",
+	"q_lyra_ice_foes",
+	"q_lyra_frost_lich",
+	"q_torin_shrine_upgrade",
+	"q_torin_forge_golem",
+	"q_morwen_matriarch",
+	"q_morwen_seraph",
 ]
 
 const QUEST_DB: Dictionary = {
-	# --- Hunter Vex Quests ---
+	# --- Hunter Vex (Act I) ---
 	"q_vex_crypt_cull": {
 		"id": "q_vex_crypt_cull",
 		"npc_id": "vex",
@@ -73,275 +65,123 @@ const QUEST_DB: Dictionary = {
 		"objective_type": "any_kills",
 		"target_id": "",
 		"goal": 6,
-		"offer_line": "Defeat 6 monsters and I will give you my Twin Daggers.",
-		"complete_line": "Nice work! Take these fast Twin Daggers.",
+		"offer_line": "Defeat 6 dungeon monsters for Gold and Health Potions.",
+		"complete_line": "Well fought! Claim your Gold and Health Potions.",
 		"reward_xp": 110,
-		"reward_gold": 85,
-		"reward_weapon": "twin_daggers",
-		"reward_armor": "",
-		"reward_rune_type": "blood",
-		"reward_rune_rarity": "uncommon",
+		"reward_gold": 120,
+		"reward_potion_id": "health_potion",
+		"reward_potion_count": 2,
 	},
-	"q_vex_shadow_hunt": {
-		"id": "q_vex_shadow_hunt",
+	"q_vex_necrolord": {
+		"id": "q_vex_necrolord",
 		"npc_id": "vex",
-		"title": "Hunt 4 Stalkers",
-		"description": "Defeat 4 Shadow Assassins or Plague Stalkers.",
-		"objective_type": "group_kills",
-		"target_id": "shadow_assassin,plague_stalker",
-		"goal": 4,
-		"offer_line": "Take down 4 Stalkers or Assassins in the deep halls.",
-		"complete_line": "Great aim! Take this piercing Siege Crossbow.",
-		"reward_xp": 210,
-		"reward_gold": 160,
-		"reward_weapon": "heavy_arbalest",
-		"reward_armor": "vanguard_greaves",
-		"reward_rune_type": "venom",
-		"reward_rune_rarity": "rare",
-	},
-	"q_vex_endless_trial": {
-		"id": "q_vex_endless_trial",
-		"npc_id": "vex",
-		"title": "Defeat 25 Monsters",
-		"description": "Defeat 25 monsters or reach Abyss Floor 3.",
-		"objective_type": "abyss_or_kills",
-		"target_id": "",
-		"goal": 25,
-		"offer_line": "Defeat 25 monsters or brave Endless Abyss Floor 3.",
-		"complete_line": "Impressive! These Voidstep Greaves are yours.",
-		"reward_xp": 320,
+		"title": "Defeat Crypt Necrolord",
+		"description": "Beat the Crypt Necrolord in the Ossuary Vault.",
+		"objective_type": "species_kills",
+		"target_id": "crypt_necrolord",
+		"goal": 1,
+		"offer_line": "Hunt down the Crypt Necrolord west of the Crypts.",
+		"complete_line": "One sub-boss down! Take this Gold and Power Potions.",
+		"reward_xp": 220,
 		"reward_gold": 250,
-		"reward_weapon": "",
-		"reward_armor": "abyssal_greaves",
-		"reward_rune_type": "fortune",
-		"reward_rune_rarity": "epic",
-	},
-	"q_vex_boss_gauntlet": {
-		"id": "q_vex_boss_gauntlet",
-		"npc_id": "vex",
-		"title": "Defeat 2 Bosses",
-		"description": "Defeat any 2 major dungeon bosses.",
-		"objective_type": "boss_kills",
-		"target_id": "",
-		"goal": 2,
-		"offer_line": "Defeat 2 dungeon bosses to earn the Mythic Crown-Helm.",
-		"complete_line": "Two bosses down! Wear this Mythic Helm with pride.",
-		"reward_xp": 460,
-		"reward_gold": 360,
-		"reward_weapon": "",
-		"reward_armor": "abyssal_helm",
-		"reward_rune_type": "thunder",
-		"reward_rune_rarity": "mythic",
+		"reward_potion_id": "power_potion",
+		"reward_potion_count": 2,
 	},
 
-	# --- Archivist Lyra Quests ---
-	"q_lyra_first_tomes": {
-		"id": "q_lyra_first_tomes",
+	# --- Archivist Lyra (Act IV) ---
+	"q_lyra_ice_foes": {
+		"id": "q_lyra_ice_foes",
 		"npc_id": "lyra",
-		"title": "Read 3 Lore Books",
-		"description": "Find and read 3 glowing Lore Books.",
-		"objective_type": "lore_count",
-		"target_id": "",
-		"goal": 3,
-		"offer_line": "Read 3 glowing Lore Books nearby so I can copy them.",
-		"complete_line": "Thank you! Take this Frost Rune and Crusader Helm.",
-		"reward_xp": 130,
-		"reward_gold": 95,
-		"reward_weapon": "",
-		"reward_armor": "vanguard_helm",
-		"reward_rune_type": "frost",
-		"reward_rune_rarity": "rare",
-	},
-	"q_lyra_rime_expedition": {
-		"id": "q_lyra_rime_expedition",
-		"npc_id": "lyra",
-		"title": "Enter Frozen Catacombs",
-		"description": "Go east of Hall of Champions into Act IV.",
-		"objective_type": "visit_room",
-		"target_id": "room_17_glacial_vestibule",
-		"goal": 1,
-		"offer_line": "Scout the icy halls east of the Hall of Champions.",
-		"complete_line": "Cold down there! Wear these spiked ice boots.",
-		"reward_xp": 175,
-		"reward_gold": 130,
-		"reward_weapon": "",
-		"reward_armor": "glacial_greaves",
-		"reward_rune_type": "frost",
-		"reward_rune_rarity": "rare",
-	},
-	"q_lyra_wraith_banish": {
-		"id": "q_lyra_wraith_banish",
-		"npc_id": "lyra",
-		"title": "Defeat 4 Frost Wraiths",
-		"description": "Defeat 4 Frost Wraiths in Act IV.",
-		"objective_type": "species_kills",
-		"target_id": "frost_wraith",
+		"title": "Clear 4 Ice Monsters",
+		"description": "Defeat 4 Wraiths, Stalkers or Assassins in the Ice Vaults.",
+		"objective_type": "group_kills",
+		"target_id": "frost_wraith,shadow_assassin,plague_stalker",
 		"goal": 4,
-		"offer_line": "Banish 4 Frost Wraiths in the Frozen Catacombs.",
-		"complete_line": "Well done! Take this Glacial Armor.",
-		"reward_xp": 260,
-		"reward_gold": 195,
-		"reward_weapon": "",
-		"reward_armor": "glacial_cuirass",
-		"reward_rune_type": "thunder",
-		"reward_rune_rarity": "epic",
+		"offer_line": "Clear 4 monsters stalking the Frozen Catacombs.",
+		"complete_line": "The icy halls are safer now! Claim your reward.",
+		"reward_xp": 190,
+		"reward_gold": 200,
+		"reward_potion_id": "power_potion",
+		"reward_potion_count": 2,
 	},
-	"q_lyra_lich_sovereign": {
-		"id": "q_lyra_lich_sovereign",
+	"q_lyra_frost_lich": {
+		"id": "q_lyra_frost_lich",
 		"npc_id": "lyra",
 		"title": "Defeat the Frost Lich",
-		"description": "Smash the ice pillars and beat the Frost Lich.",
+		"description": "Smash his ice pillars and beat the Frost Lich.",
 		"objective_type": "species_kills",
 		"target_id": "frost_lich_sovereign",
 		"goal": 1,
 		"offer_line": "Break the Lich's glowing ice pillars first, then strike!",
-		"complete_line": "The eternal winter is over! Take Frostmourne Blade!",
-		"reward_xp": 480,
+		"complete_line": "The eternal winter is broken! Take this Gold & Shield Potions.",
+		"reward_xp": 360,
 		"reward_gold": 350,
-		"reward_weapon": "frostmourne_blade",
-		"reward_armor": "glacial_helm",
-		"reward_rune_type": "frost",
-		"reward_rune_rarity": "mythic",
+		"reward_potion_id": "shield_potion",
+		"reward_potion_count": 2,
 	},
 
-	# --- Blacksmith Torin Quests ---
-	"q_torin_rune_craft": {
-		"id": "q_torin_rune_craft",
+	# --- Blacksmith Torin (Act V) ---
+	"q_torin_shrine_upgrade": {
+		"id": "q_torin_shrine_upgrade",
 		"npc_id": "torin",
-		"title": "Socket a Weapon Rune",
-		"description": "Add any Rune to your weapon in the Hero Book.",
-		"objective_type": "socket_rune",
+		"title": "Upgrade at a Shrine",
+		"description": "Buy any 1 upgrade at a Blue Runic Shrine.",
+		"objective_type": "shrine_upgrade",
 		"target_id": "",
 		"goal": 1,
-		"offer_line": "Open your Hero Book and place a Rune into your weapon.",
-		"complete_line": "Now that blade glows! Take this Crusader Chestplate.",
-		"reward_xp": 125,
-		"reward_gold": 90,
-		"reward_weapon": "",
-		"reward_armor": "vanguard_cuirass",
-		"reward_rune_type": "ember",
-		"reward_rune_rarity": "rare",
+		"offer_line": "Visit any glowing Blue Shrine and upgrade your hero once.",
+		"complete_line": "Stronger already! Take this Gold and Health Potions.",
+		"reward_xp": 150,
+		"reward_gold": 180,
+		"reward_potion_id": "health_potion",
+		"reward_potion_count": 3,
 	},
-	"q_torin_forge_scout": {
-		"id": "q_torin_forge_scout",
-		"npc_id": "torin",
-		"title": "Enter Abyssal Forge",
-		"description": "Go west of the Alchemist's Study into Act V.",
-		"objective_type": "visit_room",
-		"target_id": "room_27_slag_intake",
-		"goal": 1,
-		"offer_line": "Find my clan's lost Forge west of the Alchemist's Study.",
-		"complete_line": "You found it! Take these fire-proof boots.",
-		"reward_xp": 185,
-		"reward_gold": 140,
-		"reward_weapon": "",
-		"reward_armor": "infernal_greaves",
-		"reward_rune_type": "ember",
-		"reward_rune_rarity": "rare",
-	},
-	"q_torin_magma_cull": {
-		"id": "q_torin_magma_cull",
-		"npc_id": "torin",
-		"title": "Defeat 4 Cinder Hulks",
-		"description": "Defeat 4 Cinder Juggernauts in Act V.",
-		"objective_type": "species_kills",
-		"target_id": "cinder_juggernaut",
-		"goal": 4,
-		"offer_line": "Smash 4 Cinder Juggernauts guarding the Forge.",
-		"complete_line": "Great steel! I forged this Infernal Breastplate for you.",
-		"reward_xp": 280,
-		"reward_gold": 210,
-		"reward_weapon": "",
-		"reward_armor": "infernal_cuirass",
-		"reward_rune_type": "ember",
-		"reward_rune_rarity": "epic",
-	},
-	"q_torin_golem_heart": {
-		"id": "q_torin_golem_heart",
+	"q_torin_forge_golem": {
+		"id": "q_torin_forge_golem",
 		"npc_id": "torin",
 		"title": "Defeat the Forge Golem",
-		"description": "Beat the Infernal Forge Golem in Act V.",
+		"description": "Beat the Infernal Forge Golem in the Lava Forge.",
 		"objective_type": "species_kills",
 		"target_id": "infernal_forge_golem",
 		"goal": 1,
-		"offer_line": "Defeat the giant Forge Golem and claim Vulcan's Maul!",
-		"complete_line": "The Forge is free! Take this Mythic Armor and Ember Rune!",
-		"reward_xp": 520,
+		"offer_line": "Smash the giant Forge Golem guarding the west wing!",
+		"complete_line": "The Forge is free! Spend this Gold on better gear!",
+		"reward_xp": 420,
 		"reward_gold": 400,
-		"reward_weapon": "vulcan_maul",
-		"reward_armor": "abyssal_cuirass",
-		"reward_rune_type": "ember",
-		"reward_rune_rarity": "mythic",
+		"reward_potion_id": "shield_potion",
+		"reward_potion_count": 2,
 	},
 
-	# --- Alchemist Morwen Quests (Acts VI & VII) ---
-	"q_morwen_mire_descent": {
-		"id": "q_morwen_mire_descent",
+	# --- Alchemist Morwen (Acts VI & VII) ---
+	"q_morwen_matriarch": {
+		"id": "q_morwen_matriarch",
 		"npc_id": "morwen",
-		"title": "Clear 4 Swamp Foes",
-		"description": "Defeat 4 Alchemists or Behemoths in Act VI.",
-		"objective_type": "group_kills",
-		"target_id": "blighted_alchemist,swamp_behemoth",
-		"goal": 4,
-		"offer_line": "Defeat 4 swamp monsters south of the Trap Hall.",
-		"complete_line": "Well done! Take these Bogstrider Boots.",
-		"reward_xp": 290,
-		"reward_gold": 220,
-		"reward_weapon": "",
-		"reward_armor": "blighted_greaves",
-		"reward_rune_type": "venom",
-		"reward_rune_rarity": "epic",
-	},
-	"q_morwen_matriarch_purge": {
-		"id": "q_morwen_matriarch_purge",
-		"npc_id": "morwen",
-		"title": "Defeat the Matriarch",
+		"title": "Defeat Blighted Matriarch",
 		"description": "Smash her cauldrons and beat the Blighted Matriarch.",
 		"objective_type": "species_kills",
 		"target_id": "blighted_matriarch",
 		"goal": 1,
 		"offer_line": "Smash her green cauldrons fast so she cannot heal!",
-		"complete_line": "The swamp is clean! Take Venomfang Cleaver & Armor.",
-		"reward_xp": 540,
+		"complete_line": "The swamp is cleansed! Claim your Gold & Health Potions.",
+		"reward_xp": 440,
 		"reward_gold": 420,
-		"reward_weapon": "venomfang_cleaver",
-		"reward_armor": "blighted_cuirass",
-		"reward_rune_type": "venom",
-		"reward_rune_rarity": "mythic",
+		"reward_potion_id": "health_potion",
+		"reward_potion_count": 3,
 	},
-	"q_morwen_astral_ascent": {
-		"id": "q_morwen_astral_ascent",
-		"npc_id": "morwen",
-		"title": "Clear 4 Star Guards",
-		"description": "Defeat 4 Astral Sentinels or Void Weavers in Act VII.",
-		"objective_type": "group_kills",
-		"target_id": "astral_sentinel,void_weaver",
-		"goal": 4,
-		"offer_line": "Explore north of the Mirror-Ice Hall and beat 4 Star Guards.",
-		"complete_line": "Amazing! Wear these fast Starstrider Boots.",
-		"reward_xp": 380,
-		"reward_gold": 290,
-		"reward_weapon": "",
-		"reward_armor": "seraph_greaves",
-		"reward_rune_type": "thunder",
-		"reward_rune_rarity": "epic",
-	},
-	"q_morwen_seraph_crown": {
-		"id": "q_morwen_seraph_crown",
+	"q_morwen_seraph": {
+		"id": "q_morwen_seraph",
 		"npc_id": "morwen",
 		"title": "Defeat the Astral Seraph",
-		"description": "Beat the Astral Seraph at the top of Act VII.",
+		"description": "Beat the Astral Seraph at the top of the Star Citadel.",
 		"objective_type": "species_kills",
 		"target_id": "astral_seraph",
 		"goal": 1,
-		"offer_line": "Challenge the winged Astral Seraph at the Citadel's peak!",
-		"complete_line": "Incredible! Claim the Mythic Astral Greatspear & Starplate!",
-		"reward_xp": 640,
-		"reward_gold": 520,
-		"reward_weapon": "astral_greatspear",
-		"reward_armor": "seraph_cuirass",
-		"reward_rune_type": "fortune",
-		"reward_rune_rarity": "mythic",
+		"offer_line": "Climb to the Star Citadel's peak and face the Astral Seraph!",
+		"complete_line": "Incredible victory! Claim this huge Gold & Power Potion bounty!",
+		"reward_xp": 550,
+		"reward_gold": 550,
+		"reward_potion_id": "power_potion",
+		"reward_potion_count": 3,
 	},
 }
 
@@ -349,12 +189,12 @@ const LORE_TOMES_DB: Array[Dictionary] = [
 	{
 		"id": "tome_01_oath", "act": "Act I — Entrance", "room_id": "room_01_entrance",
 		"title": "I. The Five Seals",
-		"text": "Five orders sealed this deep vault after a star fell on Mount Morvath.",
+		"text": "Five sub-bosses seal the Obsidian Warden's gate. Beat all five to unseal it!",
 	},
 	{
 		"id": "tome_02_crossroads", "act": "Act I — Entrance", "room_id": "room_05_crossroads",
 		"title": "II. Safe Shrines",
-		"text": "Blue Runic Shrines heal your wounds, save your game, and let you fast-travel.",
+		"text": "Blue Runic Shrines heal you, sell Health Potions, and let you fast-travel.",
 	},
 	{
 		"id": "tome_03_armory", "act": "Act I — Entrance", "room_id": "room_04_armory",
@@ -364,32 +204,32 @@ const LORE_TOMES_DB: Array[Dictionary] = [
 	{
 		"id": "tome_04_crypts", "act": "Act II — Crypts", "room_id": "room_06_spike_gauntlet",
 		"title": "IV. The Necrolord",
-		"text": "When the lower crypts flooded, the Necrolord raised an undead army.",
+		"text": "The Crypt Necrolord holds the first seal deep inside the western Ossuary.",
 	},
 	{
 		"id": "tome_05_ossuary", "act": "Act II — Crypts", "room_id": "room_13_ossuary_vault",
-		"title": "V. Sunforged Blade",
-		"text": "Paladin Vaelen's golden greatsword still shines inside the Ossuary.",
+		"title": "V. Better Gear",
+		"text": "Find Rare, Epic & Legendary Swords and Armors in chests — or buy them with Gold!",
 	},
 	{
 		"id": "tome_06_alchemist", "act": "Act II — Crypts", "room_id": "room_15_alchemist_study",
-		"title": "VI. Magic Effects",
-		"text": "Frost slows and shatters foes. Poison weakens armor. Bleed drains HP fast.",
+		"title": "VI. Cure Poison Fast",
+		"text": "Drinking a Health Potion restores HP and instantly cures Poison and Burn.",
 	},
 	{
 		"id": "tome_07_champions", "act": "Act III — Sanctum", "room_id": "room_16_hall_of_champions",
-		"title": "VII. Two Hidden Paths",
-		"text": "Go East for the Frozen Catacombs, or West from the Study for the Abyssal Forge.",
+		"title": "VII. Four Wings",
+		"text": "Explore East for Ice Vaults, West for Lava Forge, South for Swamp, North-East for Star Citadel.",
 	},
 	{
 		"id": "tome_08_reliquary", "act": "Act III — Sanctum", "room_id": "room_11_threshold",
 		"title": "VIII. The Obsidian Warden",
-		"text": "Lord Malakor guarded this vault for ages until darkness took his mind.",
+		"text": "Defeat all 5 Sub-Bosses across the dungeon to break the Warden's final seal.",
 	},
 	{
 		"id": "tome_09_rime_gate", "act": "Act IV — Ice Vaults", "room_id": "room_17_glacial_vestibule",
 		"title": "IX. The Frozen Pact",
-		"text": "Prelate Kaldr froze these halls to trap a plague, becoming the Frost Lich.",
+		"text": "Prelate Kaldr froze these halls and became the Frost Lich.",
 	},
 	{
 		"id": "tome_10_mirror_ice", "act": "Act IV — Ice Vaults", "room_id": "room_19_mirror_ice_hall",
@@ -403,8 +243,8 @@ const LORE_TOMES_DB: Array[Dictionary] = [
 	},
 	{
 		"id": "tome_12_frost_archive", "act": "Act IV — Ice Vaults", "room_id": "room_23_frozen_archive",
-		"title": "XII. Frostmourne Blade",
-		"text": "Tempered in eternal ice, this runeblade freezes foes with every swing.",
+		"title": "XII. Cryo-Vault Secret",
+		"text": "Pull the Scriptorium lever to unlock the hidden Epic treasure room to the east.",
 	},
 	{
 		"id": "tome_13_slag_intake", "act": "Act V — Forge", "room_id": "room_27_slag_intake",
@@ -418,8 +258,8 @@ const LORE_TOMES_DB: Array[Dictionary] = [
 	},
 	{
 		"id": "tome_15_smeltery", "act": "Act V — Forge", "room_id": "room_32_torin_smeltery",
-		"title": "XV. Rune Fusion",
-		"text": "Combine 3 matching Runes in your Hero Book to forge a stronger tier.",
+		"title": "XV. Epic Protection",
+		"text": "Epic and Legendary Armor protect you from toxic swamp pools and fierce flames.",
 	},
 	{
 		"id": "tome_16_crucible", "act": "Act V — Forge", "room_id": "room_35_crucible_approach",
@@ -444,128 +284,42 @@ const LORE_TOMES_DB: Array[Dictionary] = [
 	{
 		"id": "tome_20_seraph_oath", "act": "Act VII — Citadel", "room_id": "room_51_shrine_of_stars",
 		"title": "XX. The Astral Seraph",
-		"text": "Use Overdrive and fast dodges to overcome the Seraph's falling stars.",
+		"text": "Use Power and Shield Potions with fast dodges to beat the Seraph's falling stars!",
 	},
 ]
 
 const BESTIARY_DB: Dictionary = {
-	"skeleton_warrior": {
-		"id": "skeleton_warrior", "name": "Skeleton Footman", "category": "Undead",
-		"weakness": "Fire / Heavy", "resistance": "Bleed",
-		"xp": 22, "summary": "Sword-and-shield guard. Block its swings and counter.",
-	},
-	"crypt_rogue": {
-		"id": "crypt_rogue", "name": "Crypt Skirmisher", "category": "Undead",
-		"weakness": "Ice / Shield", "resistance": "Poison",
-		"xp": 26, "summary": "Fast dagger enemy that jumps in and leaps back.",
-	},
-	"dungeon_slime": {
-		"id": "dungeon_slime", "name": "Acid Slime", "category": "Ooze",
-		"weakness": "Ice", "resistance": "Slash",
-		"xp": 24, "summary": "Bouncing slime that leaps at you and splashes acid.",
-	},
-	"ironclad_brute": {
-		"id": "ironclad_brute", "name": "Ironclad Brute", "category": "Heavy",
-		"weakness": "Poison / Heavy", "resistance": "Light Hits",
-		"xp": 42, "summary": "Big axe warrior. Dodge its slow, powerful slams.",
-	},
-	"skeleton_necromancer": {
-		"id": "skeleton_necromancer", "name": "Necromancer", "category": "Mage",
-		"weakness": "Dash / Bleed", "resistance": "Magic",
-		"xp": 38, "summary": "Shoots purple magic orbs and teleports away.",
-	},
-	"crypt_crossbowman": {
-		"id": "crypt_crossbowman", "name": "Crypt Marksman", "category": "Ranged",
-		"weakness": "Parry / Rush", "resistance": "Ranged",
-		"xp": 34, "summary": "Aims a red laser before shooting fast bolts.",
-	},
-	"frost_wraith": {
-		"id": "frost_wraith", "name": "Frost Wraith", "category": "Ice",
-		"weakness": "Fire", "resistance": "Ice",
-		"xp": 48, "summary": "Floating ice ghost that shoots freezing shards.",
-	},
-	"plague_stalker": {
-		"id": "plague_stalker", "name": "Plague Stalker", "category": "Toxic",
-		"weakness": "Fire", "resistance": "Poison",
-		"xp": 46, "summary": "Fast poison hunter. Bursts into green mist when beaten.",
-	},
-	"shadow_assassin": {
-		"id": "shadow_assassin", "name": "Shadow Assassin", "category": "Fast",
-		"weakness": "Aegis / Ice", "resistance": "Dodge",
-		"xp": 54, "summary": "Blinks behind you for quick Bleed strikes.",
-	},
-	"cinder_juggernaut": {
-		"id": "cinder_juggernaut", "name": "Cinder Hulk", "category": "Fire",
-		"weakness": "Ice", "resistance": "Fire",
-		"xp": 62, "summary": "Fiery giant whose ground slam leaves burning lava.",
-	},
-	"crypt_necrolord": {
-		"id": "crypt_necrolord", "name": "Crypt Necrolord", "category": "Boss",
-		"weakness": "Fast Rush", "resistance": "Poison",
-		"xp": 180, "is_boss": true,
-		"summary": "Ossuary Boss. Dodge his magic volleys and bone waves.",
-	},
-	"frost_lich_sovereign": {
-		"id": "frost_lich_sovereign", "name": "Frost Lich", "category": "Act IV Boss",
-		"weakness": "Fire", "resistance": "Ice",
-		"xp": 340, "is_boss": true,
-		"summary": "Ice Boss. Smash his glowing ice pillars to break his shield.",
-	},
-	"infernal_forge_golem": {
-		"id": "infernal_forge_golem", "name": "Forge Golem", "category": "Act V Boss",
-		"weakness": "Ice / Poison", "resistance": "Fire",
-		"xp": 380, "is_boss": true,
-		"summary": "Lava Boss. Dodge fire waves and strike after hammer slams.",
-	},
-	"obsidian_warden": {
-		"id": "obsidian_warden", "name": "Obsidian Warden", "category": "Final Boss",
-		"weakness": "Parry & All Skills", "resistance": "Stagger",
-		"xp": 500, "is_boss": true,
-		"summary": "Final Boss guarding the Exit Portal. Three fierce phases!",
-	},
-	"blighted_alchemist": {
-		"id": "blighted_alchemist", "name": "Swamp Alchemist", "category": "Toxic",
-		"weakness": "Fire", "resistance": "Poison",
-		"xp": 56, "summary": "Throws exploding poison bottles from afar.",
-	},
-	"swamp_behemoth": {
-		"id": "swamp_behemoth", "name": "Swamp Behemoth", "category": "Toxic",
-		"weakness": "Fire / Heavy", "resistance": "Poison",
-		"xp": 68, "summary": "Huge bog monster with poison shockwave slams.",
-	},
-	"astral_sentinel": {
-		"id": "astral_sentinel", "name": "Astral Sentinel", "category": "Star",
-		"weakness": "Poison / Parry", "resistance": "Shock",
-		"xp": 74, "summary": "Golden knight that lunges with an electric spear.",
-	},
-	"void_weaver": {
-		"id": "void_weaver", "name": "Void Weaver", "category": "Star",
-		"weakness": "Bleed / Dash", "resistance": "Magic",
-		"xp": 70, "summary": "Blinking star mage that fires 3 void bolts at once.",
-	},
-	"blighted_matriarch": {
-		"id": "blighted_matriarch", "name": "Blighted Matriarch", "category": "Act VI Boss",
-		"weakness": "Fire", "resistance": "Poison",
-		"xp": 440, "is_boss": true,
-		"summary": "Swamp Boss. Smash her green cauldrons before they heal her!",
-	},
-	"astral_seraph": {
-		"id": "astral_seraph", "name": "Astral Seraph", "category": "Act VII Boss",
-		"weakness": "Overdrive", "resistance": "Shock",
-		"xp": 520, "is_boss": true,
-		"summary": "Star Boss. Dodge falling meteors and use Overdrive!",
-	},
+	"skeleton_warrior": {"id": "skeleton_warrior", "name": "Skeleton Footman", "category": "Undead", "xp": 22},
+	"crypt_rogue": {"id": "crypt_rogue", "name": "Crypt Skirmisher", "category": "Undead", "xp": 26},
+	"dungeon_slime": {"id": "dungeon_slime", "name": "Acid Slime", "category": "Ooze", "xp": 24},
+	"ironclad_brute": {"id": "ironclad_brute", "name": "Ironclad Brute", "category": "Heavy", "xp": 42},
+	"skeleton_necromancer": {"id": "skeleton_necromancer", "name": "Necromancer", "category": "Mage", "xp": 38},
+	"crypt_crossbowman": {"id": "crypt_crossbowman", "name": "Crypt Marksman", "category": "Ranged", "xp": 34},
+	"frost_wraith": {"id": "frost_wraith", "name": "Frost Wraith", "category": "Ice", "xp": 48},
+	"plague_stalker": {"id": "plague_stalker", "name": "Plague Stalker", "category": "Toxic", "xp": 46},
+	"shadow_assassin": {"id": "shadow_assassin", "name": "Shadow Assassin", "category": "Fast", "xp": 54},
+	"cinder_juggernaut": {"id": "cinder_juggernaut", "name": "Cinder Hulk", "category": "Fire", "xp": 62},
+	"crypt_necrolord": {"id": "crypt_necrolord", "name": "Crypt Necrolord", "category": "Boss", "xp": 180, "is_boss": true},
+	"frost_lich_sovereign": {"id": "frost_lich_sovereign", "name": "Frost Lich", "category": "Act IV Boss", "xp": 340, "is_boss": true},
+	"infernal_forge_golem": {"id": "infernal_forge_golem", "name": "Forge Golem", "category": "Act V Boss", "xp": 380, "is_boss": true},
+	"obsidian_warden": {"id": "obsidian_warden", "name": "Obsidian Warden", "category": "Final Boss", "xp": 500, "is_boss": true},
+	"blighted_alchemist": {"id": "blighted_alchemist", "name": "Swamp Alchemist", "category": "Toxic", "xp": 56},
+	"swamp_behemoth": {"id": "swamp_behemoth", "name": "Swamp Behemoth", "category": "Toxic", "xp": 68},
+	"astral_sentinel": {"id": "astral_sentinel", "name": "Astral Sentinel", "category": "Star", "xp": 74},
+	"void_weaver": {"id": "void_weaver", "name": "Void Weaver", "category": "Star", "xp": 70},
+	"blighted_matriarch": {"id": "blighted_matriarch", "name": "Blighted Matriarch", "category": "Act VI Boss", "xp": 440, "is_boss": true},
+	"astral_seraph": {"id": "astral_seraph", "name": "Astral Seraph", "category": "Act VII Boss", "xp": 520, "is_boss": true},
 }
 
 # Quest states: "available", "active", "ready_to_claim", "completed"
 var quest_states: Dictionary = {}
 var quest_progress: Dictionary = {}
 var active_tracked_quest_id: String = "q_vex_crypt_cull"
-var discovered_lore: Dictionary = {} # tome_id -> true
-var bestiary_kills: Dictionary = {} # species_id -> int
+var discovered_lore: Dictionary = {}
+var bestiary_kills: Dictionary = {}
 var highest_abyss_floor: int = 0
 var boss_kills_total: int = 0
-var socketed_any_rune: bool = false
+var shrine_upgrades_bought: int = 0
 
 
 func _init() -> void:
@@ -578,22 +332,37 @@ func reset() -> void:
 	for qid: String in QUEST_ORDER:
 		quest_states[qid] = "available"
 		quest_progress[qid] = 0
-	# Start with the 3 introductory hub quests automatically active so exploration immediately counts!
-	for starter_q: String in ["q_vex_crypt_cull", "q_lyra_first_tomes", "q_torin_rune_craft"]:
-		quest_states[starter_q] = "active"
+	# Unlock Vex's 2 starter quests immediately so exploration counts from step 1
+	quest_states["q_vex_crypt_cull"] = "active"
+	quest_states["q_vex_necrolord"] = "active"
 	active_tracked_quest_id = "q_vex_crypt_cull"
 	discovered_lore.clear()
 	bestiary_kills.clear()
 	highest_abyss_floor = 0
 	boss_kills_total = 0
-	socketed_any_rune = false
+	shrine_upgrades_bought = 0
+
+
+func unlock_all_for_npc(npc_id: String) -> int:
+	if not NPC_DB.has(npc_id):
+		return 0
+	var npc: Dictionary = NPC_DB[npc_id]
+	var qlist: Array = npc.get("quests", [])
+	var unlocked_cnt := 0
+	for raw_q in qlist:
+		var qid: String = str(raw_q)
+		if get_quest_state(qid) == "available":
+			quest_states[qid] = "active"
+			unlocked_cnt += 1
+	_recompute_all_active_quests()
+	_pick_next_tracked_quest()
+	return unlocked_cnt
 
 
 func accept_quest(quest_id: String) -> bool:
 	if not QUEST_DB.has(quest_id):
 		return false
-	var st: String = str(quest_states.get(quest_id, "available"))
-	if st != "available":
+	if get_quest_state(quest_id) != "available":
 		return false
 	quest_states[quest_id] = "active"
 	active_tracked_quest_id = quest_id
@@ -618,23 +387,38 @@ func can_claim_quest(quest_id: String) -> bool:
 	return get_quest_state(quest_id) == "ready_to_claim"
 
 
+func get_claimable_count() -> int:
+	var cnt := 0
+	for qid: String in QUEST_ORDER:
+		if get_quest_state(qid) == "ready_to_claim":
+			cnt += 1
+	return cnt
+
+
+func get_all_visible_quests() -> Array[String]:
+	var ready: Array[String] = []
+	var active_l: Array[String] = []
+	var done: Array[String] = []
+	for qid: String in QUEST_ORDER:
+		match get_quest_state(qid):
+			"ready_to_claim":
+				ready.append(qid)
+			"active":
+				active_l.append(qid)
+			"completed":
+				done.append(qid)
+	var out: Array[String] = []
+	out.append_array(ready)
+	out.append_array(active_l)
+	out.append_array(done)
+	return out
+
+
 func claim_quest_reward(quest_id: String) -> Dictionary:
 	if not can_claim_quest(quest_id):
 		return {}
 	quest_states[quest_id] = "completed"
 	var q: Dictionary = QUEST_DB[quest_id]
-
-	# Auto-activate the next available quest from this NPC so chain flows seamlessly
-	var npc_id: String = str(q.get("npc_id", ""))
-	if NPC_DB.has(npc_id):
-		var npc: Dictionary = NPC_DB[npc_id]
-		var qlist: Array = npc.get("quests", [])
-		for raw_next in qlist:
-			var nqid: String = str(raw_next)
-			if get_quest_state(nqid) == "available":
-				accept_quest(nqid)
-				break
-
 	_pick_next_tracked_quest()
 	return q
 
@@ -676,6 +460,7 @@ func get_npc_dialogue_payload(npc_id: String) -> Dictionary:
 	var claimable: Array[String] = []
 	var available: Array[String] = []
 	var active_list: Array[String] = []
+	var completed_list: Array[String] = []
 	for raw_q in qlist:
 		var qid: String = str(raw_q)
 		match get_quest_state(qid):
@@ -685,11 +470,14 @@ func get_npc_dialogue_payload(npc_id: String) -> Dictionary:
 				available.append(qid)
 			"active":
 				active_list.append(qid)
+			"completed":
+				completed_list.append(qid)
 	return {
 		"npc": npc,
 		"claimable": claimable,
 		"available": available,
 		"active": active_list,
+		"completed": completed_list,
 	}
 
 
@@ -703,14 +491,15 @@ func notify_enemy_killed(species_id: String, is_boss: bool = false) -> Array[Str
 
 	var newly_ready: Array[String] = []
 	for qid: String in QUEST_ORDER:
-		if get_quest_state(qid) != "active":
+		var st := get_quest_state(qid)
+		if st != "active":
 			continue
 		var q: Dictionary = QUEST_DB[qid]
 		var otype: String = str(q.get("objective_type", ""))
 		var target: String = str(q.get("target_id", ""))
 		var inc: int = 0
 		match otype:
-			"any_kills", "abyss_or_kills":
+			"any_kills":
 				inc = 1
 			"species_kills":
 				if species_id == target:
@@ -732,17 +521,24 @@ func notify_enemy_killed(species_id: String, is_boss: bool = false) -> Array[Str
 
 
 func notify_room_visited(room_id: String) -> Array[String]:
-	var newly_ready: Array[String] = []
-	for qid: String in QUEST_ORDER:
-		if get_quest_state(qid) not in ["active", "available"]:
-			continue
-		var q: Dictionary = QUEST_DB[qid]
-		if str(q.get("objective_type", "")) == "visit_room" and str(q.get("target_id", "")) == room_id:
-			quest_progress[qid] = 1
-			if get_quest_state(qid) == "active":
-				quest_states[qid] = "ready_to_claim"
-				newly_ready.append(qid)
-	return newly_ready
+	var npc_to_unlock := ""
+	match room_id:
+		"room_01_entrance":
+			npc_to_unlock = "vex"
+		"room_17_glacial_vestibule":
+			npc_to_unlock = "lyra"
+		"room_27_slag_intake":
+			npc_to_unlock = "torin"
+		"room_37_mire_descent", "room_45_astral_gatehouse":
+			npc_to_unlock = "morwen"
+	if not npc_to_unlock.is_empty():
+		unlock_all_for_npc(npc_to_unlock)
+	return _recompute_all_active_quests()
+
+
+func notify_shrine_upgraded() -> Array[String]:
+	shrine_upgrades_bought += 1
+	return _recompute_all_active_quests()
 
 
 func notify_lore_discovered(tome_id: String) -> Dictionary:
@@ -756,18 +552,16 @@ func notify_lore_discovered(tome_id: String) -> Dictionary:
 	if found_tome.is_empty():
 		return {}
 	discovered_lore[tome_id] = true
-	_recompute_all_active_quests()
 	return found_tome
 
 
 func notify_rune_socketed() -> Array[String]:
-	socketed_any_rune = true
-	return _recompute_all_active_quests()
+	return []
 
 
 func notify_abyss_floor_reached(floor_num: int) -> Array[String]:
 	highest_abyss_floor = maxi(highest_abyss_floor, floor_num)
-	return _recompute_all_active_quests()
+	return []
 
 
 func _recompute_all_active_quests() -> Array[String]:
@@ -780,18 +574,17 @@ func _recompute_all_active_quests() -> Array[String]:
 		var goal: int = get_quest_goal(qid)
 		var cur: int = get_quest_progress(qid)
 		match otype:
-			"lore_count":
-				cur = mini(goal, discovered_lore.size())
-			"socket_rune":
-				cur = 1 if socketed_any_rune else 0
-			"abyss_or_kills":
-				if highest_abyss_floor >= 3:
-					cur = goal
-			"boss_kills":
-				cur = mini(goal, boss_kills_total)
+			"shrine_upgrade":
+				cur = mini(goal, maxi(cur, shrine_upgrades_bought))
 			"species_kills":
 				var sp: String = str(q.get("target_id", ""))
 				cur = mini(goal, maxi(cur, int(bestiary_kills.get(sp, 0))))
+			"group_kills":
+				var valid_targets: PackedStringArray = str(q.get("target_id", "")).split(",")
+				var sum_k := 0
+				for sp_id: String in valid_targets:
+					sum_k += int(bestiary_kills.get(sp_id, 0))
+				cur = mini(goal, maxi(cur, sum_k))
 		quest_progress[qid] = cur
 		if cur >= goal:
 			quest_states[qid] = "ready_to_claim"
@@ -833,7 +626,7 @@ func to_dict() -> Dictionary:
 		"bestiary_kills": bestiary_kills.duplicate(true),
 		"highest_abyss_floor": highest_abyss_floor,
 		"boss_kills_total": boss_kills_total,
-		"socketed_any_rune": socketed_any_rune,
+		"shrine_upgrades_bought": shrine_upgrades_bought,
 	}
 
 
@@ -852,5 +645,6 @@ func from_dict(data: Dictionary) -> void:
 	bestiary_kills = (data.get("bestiary_kills", {}) as Dictionary).duplicate(true)
 	highest_abyss_floor = int(data.get("highest_abyss_floor", 0))
 	boss_kills_total = int(data.get("boss_kills_total", 0))
-	socketed_any_rune = bool(data.get("socketed_any_rune", false))
+	shrine_upgrades_bought = int(data.get("shrine_upgrades_bought", 0))
+	_recompute_all_active_quests()
 	_pick_next_tracked_quest()

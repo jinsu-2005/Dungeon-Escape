@@ -174,8 +174,9 @@ func _on_damaged(amount: float, source_pos: Vector3, poise_broken: bool) -> void
 func _on_died() -> void:
 	GameManager.necrolord_defeated_flag = true
 	GameManager.boss_health_changed.emit(0.0, max_hp, current_phase)
-	GameManager.unlock_weapon("greatsword")
-	GameManager.toast_requested.emit("Crypt Necrolord Slain! Claimed Sunforged Greatsword!", Color(1.0, 0.88, 0.35))
+	GameManager.add_gold(140)
+	GameManager.add_consumable("health_potion", 2)
+	GameManager.notify_sub_boss_defeated()
 	AudioManager.play_sfx("shrine_upgrade", 0.05, 3.0)
 	AudioManager.play_music("explore", 1.8)
 	super._on_died()

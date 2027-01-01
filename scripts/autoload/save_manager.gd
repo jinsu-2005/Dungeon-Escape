@@ -3,7 +3,7 @@ extends Node
 signal settings_changed
 signal input_glyphs_changed
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const SAVE_PATH := "user://save_slot_0.json"
 const SETTINGS_PATH := "user://settings.cfg"
 const ABYSS_LEADERBOARD_PATH := "user://abyss_leaderboard.json"
@@ -266,6 +266,24 @@ func _migrate_save(data: Dictionary, from_version: int) -> Dictionary:
 			if not cons.has("overdrive_draft"):
 				cons["overdrive_draft"] = 0
 			data["consumables"] = cons
+		elif v == 4:
+			# Migrate v4 -> v5 (v4.0 Simplified 4 Swords, 4 Armors, 3 Potions max 10, 8 Gold/Potion Quests)
+			var old_cons: Dictionary = data.get("consumables", {})
+			var new_cons: Dictionary = {"health_potion": 0, "power_potion": 0, "shield_potion": 0}
+			for raw_ck in old_cons.keys():
+				var nck := GameManager.normalize_consumable_id(str(raw_ck))
+				new_cons[nck] = mini(10, int(new_cons.get(nck, 0)) + int(old_cons[raw_ck]))
+			data["consumables"] = new_cons
+			data["active_consumable_id"] = GameManager.normalize_consumable_id(str(data.get("active_consumable_id", "health_potion")))
+			var new_weps: Array = []
+			for rw in data.get("unlocked_weapons", ["common_sword"]):
+				var nwid := GameManager.normalize_weapon_id(str(rw))
+				if not new_weps.has(nwid):
+					new_weps.append(nwid)
+			if not new_weps.has("common_sword"):
+				new_weps.insert(0, "common_sword")
+			data["unlocked_weapons"] = new_weps
+			data["equipped_weapon_id"] = GameManager.normalize_weapon_id(str(data.get("equipped_weapon_id", "common_sword")))
 		v += 1
 	return data
 

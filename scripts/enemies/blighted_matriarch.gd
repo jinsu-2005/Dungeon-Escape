@@ -150,7 +150,7 @@ func _start_windup(player: PlayerController) -> void:
 				if player.global_position.distance_to(target_pos) <= 2.85:
 					player.take_damage(attack_damage * 1.18, target_pos, 7.5, self)
 					if player.status != null:
-						player.status.apply_status("poison", 18.0, -1.0, 2, false)
+						player.status.apply_status("poison", 10.0, -1.0, 1, false)
 			)
 		MireMove.MIASMA_NOVA:
 			state_timer = 0.84 * cadence
@@ -174,7 +174,7 @@ func _start_attack(player: PlayerController) -> void:
 					get_parent(), origin + d * 0.75, d, false, 15.0, attack_damage,
 					Color(0.32, 0.98, 0.34), 1.9, null, false, true, self
 				)
-				proj.configure_elemental("poison", 0.95, 17.0, 0)
+				proj.configure_elemental("poison", 0.65, 9.5, 0)
 		MireMove.MIRE_GEYSER:
 			AudioManager.play_sfx("portal_activate", 0.12, 0.5)
 		MireMove.MIASMA_NOVA:
@@ -184,7 +184,7 @@ func _start_attack(player: PlayerController) -> void:
 			if global_position.distance_to(player.global_position) <= 5.8:
 				player.take_damage(attack_damage * 1.35, global_position, 10.5, self)
 				if player.status != null:
-					player.status.apply_status("poison", 20.0, -1.0, 3, false)
+					player.status.apply_status("poison", 11.0, -1.0, 1, false)
 
 
 func _tick_attack(delta: float, _player: PlayerController) -> void:
@@ -246,10 +246,9 @@ func _on_died() -> void:
 	GameManager.boss_health_changed.emit(0.0, health.max_hp, current_phase)
 	GameManager.boss_defeated.emit()
 	if GameManager.game_mode == "campaign":
-		GameManager.unlock_weapon("venomfang_cleaver")
+		GameManager.add_gold(260)
+		GameManager.add_consumable("health_potion", 2)
 		GameManager.add_key("mire_crown_key", "Mire Crown Key")
-		GameManager.grant_armor("blighted_helm", true)
-		GameManager.grant_rune("venom", "epic")
+		GameManager.notify_sub_boss_defeated()
 		AudioManager.play_music("explore", 1.5)
-		GameManager.toast_requested.emit("THE BLIGHTED MATRIARCH PURIFIED! Claimed Venomfang Cleaver!", Color(0.38, 0.98, 0.42))
 	super._on_died()

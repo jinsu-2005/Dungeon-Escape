@@ -112,4 +112,7 @@ func get_interact_prompt() -> String:
 
 func interact(_player: Node) -> void:
 	AudioManager.play_ui("ui_click")
+	var unlocked := GameManager.quests.unlock_all_for_npc(npc_id)
+	if unlocked > 0:
+		GameManager.quests_updated.emit()
 	GameManager.quest_dialogue_requested.emit(npc_id)

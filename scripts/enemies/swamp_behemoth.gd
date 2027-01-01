@@ -25,8 +25,8 @@ func _init() -> void:
 	potion_drop_chance = 0.30
 	rune_drop_chance = 0.24
 	on_hit_status_id = "poison"
-	on_hit_status_chance = 0.90
-	on_hit_status_power = 17.0
+	on_hit_status_chance = 0.65
+	on_hit_status_power = 9.0
 	hit_radius = 0.90
 
 
@@ -72,7 +72,7 @@ func _tick_attack(delta: float, player: PlayerController) -> void:
 			if global_position.distance_to(player.global_position) <= 3.7:
 				player.take_damage(attack_damage * 1.12, global_position, 9.0, self)
 				if player.status != null:
-					player.status.apply_status("poison", 17.0, -1.0, 2, false)
+					player.status.apply_status("poison", 10.0, -1.0, 1, false)
 		else:
 			if global_position.distance_to(player.global_position) <= attack_range + 0.65 and _has_los_to(player.global_position + Vector3(0.0, 1.0, 0.0)):
 				player.take_damage(attack_damage, global_position, 7.8, self)

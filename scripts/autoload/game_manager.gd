@@ -33,7 +33,11 @@ signal waystones_updated
 signal fast_travel_requested(room_id: String)
 signal screen_fx_pulse(kind: String, intensity: float)
 signal full_map_requested
+signal sub_boss_seals_updated(count: int, total: int)
 
+const WEAPON_ORDER: Array[String] = ["common_sword", "rare_sword", "epic_sword", "legendary_sword"]
+const POTION_ORDER: Array[String] = ["health_potion", "power_potion", "shield_potion"]
+const SUB_BOSS_TOTAL := 5
 const UPGRADE_COSTS: Array[int] = [40, 80, 140, 220, 320]
 const MAX_UPGRADE_LEVEL := 5
 const SKILL_NAMES: Array[String] = ["Whirlwind", "Fireball", "Aegis", "Dash Strike"]
@@ -44,15 +48,13 @@ var gold: int = 0
 var keys: Dictionary = {} # key_id -> true
 var consumables: Dictionary = {
 	"health_potion": 3,
-	"stamina_tonic": 1,
-	"ironbark_elixir": 0,
-	"fury_draught": 0,
-	"cleansing_elixir": 0,
-	"overdrive_draft": 0,
+	"power_potion": 1,
+	"shield_potion": 1,
 }
 var active_consumable_id: String = "health_potion"
-var unlocked_weapons: Array[String] = ["broadsword"]
-var equipped_weapon_id: String = "broadsword"
+var unlocked_weapons: Array[String] = ["common_sword"]
+var equipped_weapon_id: String = "common_sword"
+var _last_autosave_msec: int = 0
 var owned_relics: Array[String] = []
 var equipped_relic_id: String = ""
 
@@ -131,369 +133,170 @@ func _ready() -> void:
 
 
 func _init_databases() -> void:
-	# 1. Knight's Broadsword & Shield
-	var sword := WeaponData.new()
-	sword.id = "broadsword"
-	sword.display_name = "Knight's Broadsword & Shield"
-	sword.description = "Fast 3-hit sword & sturdy shield (75% block)."
-	sword.rarity = "common"
-	sword.style = "1h_shield"
-	sword.light_damage = 20.0
-	sword.heavy_damage = 38.0
-	sword.stamina_cost_light = 12.0
-	sword.stamina_cost_heavy = 25.0
-	sword.reach = 2.25
-	sword.arc_degrees = 115.0
-	sword.knockback = 5.5
-	sword.poise_damage_light = 22.0
-	sword.poise_damage_heavy = 52.0
-	sword.crit_bonus = 0.0
-	sword.block_reduction = 0.75
-	sword.light_duration = 0.40
-	sword.heavy_duration = 0.64
-	sword.hit_window_start = 0.13
-	sword.hit_window_end = 0.29
-	sword.heavy_hit_start = 0.26
-	sword.heavy_hit_end = 0.46
-	sword.trail_color = Color(0.95, 0.86, 0.56, 0.9)
-	weapons_db[sword.id] = sword
+	weapons_db.clear()
+	consumables_db.clear()
 
-	# 2. Obsidian Battleaxe
-	var axe := WeaponData.new()
-	axe.id = "battleaxe"
-	axe.display_name = "Obsidian Battleaxe"
-	axe.description = "Heavy two-handed axe. High damage & strong stagger."
-	axe.rarity = "uncommon"
-	axe.style = "2h_heavy"
-	axe.light_damage = 32.0
-	axe.heavy_damage = 58.0
-	axe.stamina_cost_light = 18.0
-	axe.stamina_cost_heavy = 34.0
-	axe.reach = 2.65
-	axe.arc_degrees = 140.0
-	axe.knockback = 9.0
-	axe.poise_damage_light = 40.0
-	axe.poise_damage_heavy = 95.0
-	axe.crit_bonus = 0.06
-	axe.block_reduction = 0.52
-	axe.light_duration = 0.54
-	axe.heavy_duration = 0.84
-	axe.hit_window_start = 0.20
-	axe.hit_window_end = 0.38
-	axe.heavy_hit_start = 0.36
-	axe.heavy_hit_end = 0.60
-	axe.trail_color = Color(1.0, 0.42, 0.18, 0.95)
-	weapons_db[axe.id] = axe
+	# 1. Common Sword (Starter)
+	var sw_common := WeaponData.new()
+	sw_common.id = "common_sword"
+	sw_common.display_name = "Common Sword"
+	sw_common.description = "Balanced steel sword & shield."
+	sw_common.rarity = "common"
+	sw_common.price = 0
+	sw_common.find_hint = "Starter Weapon"
+	sw_common.style = "1h_shield"
+	sw_common.light_damage = 22.0
+	sw_common.heavy_damage = 42.0
+	sw_common.stamina_cost_light = 11.0
+	sw_common.stamina_cost_heavy = 24.0
+	sw_common.reach = 2.30
+	sw_common.arc_degrees = 120.0
+	sw_common.knockback = 5.5
+	sw_common.poise_damage_light = 22.0
+	sw_common.poise_damage_heavy = 52.0
+	sw_common.crit_bonus = 0.04
+	sw_common.block_reduction = 0.75
+	sw_common.light_duration = 0.38
+	sw_common.heavy_duration = 0.62
+	sw_common.hit_window_start = 0.12
+	sw_common.hit_window_end = 0.28
+	sw_common.heavy_hit_start = 0.24
+	sw_common.heavy_hit_end = 0.44
+	sw_common.trail_color = Color(0.86, 0.88, 0.94, 0.90)
+	weapons_db[sw_common.id] = sw_common
 
-	# 3. Sunforged Greatsword
-	var gs := WeaponData.new()
-	gs.id = "greatsword"
-	gs.display_name = "Sunforged Greatsword"
-	gs.description = "Golden greatsword with wide swings & +18% Crit."
-	gs.rarity = "rare"
-	gs.style = "2h_heavy"
-	gs.light_damage = 36.0
-	gs.heavy_damage = 66.0
-	gs.stamina_cost_light = 16.0
-	gs.stamina_cost_heavy = 30.0
-	gs.reach = 2.90
-	gs.arc_degrees = 150.0
-	gs.knockback = 8.5
-	gs.poise_damage_light = 44.0
-	gs.poise_damage_heavy = 100.0
-	gs.crit_bonus = 0.18
-	gs.block_reduction = 0.58
-	gs.light_duration = 0.48
-	gs.heavy_duration = 0.76
-	gs.hit_window_start = 0.18
-	gs.hit_window_end = 0.35
-	gs.heavy_hit_start = 0.32
-	gs.heavy_hit_end = 0.54
-	gs.trail_color = Color(1.0, 0.94, 0.62, 0.95)
-	weapons_db[gs.id] = gs
+	# 2. Rare Sword (Act I Armory Chest or Buy 150 G)
+	var sw_rare := WeaponData.new()
+	sw_rare.id = "rare_sword"
+	sw_rare.display_name = "Rare Sword"
+	sw_rare.description = "Wide-arc sapphire blade with high damage."
+	sw_rare.rarity = "rare"
+	sw_rare.price = 150
+	sw_rare.find_hint = "Act I Armory Chest or Buy"
+	sw_rare.style = "2h_heavy"
+	sw_rare.light_damage = 34.0
+	sw_rare.heavy_damage = 64.0
+	sw_rare.stamina_cost_light = 13.0
+	sw_rare.stamina_cost_heavy = 26.0
+	sw_rare.reach = 2.65
+	sw_rare.arc_degrees = 140.0
+	sw_rare.knockback = 7.5
+	sw_rare.poise_damage_light = 34.0
+	sw_rare.poise_damage_heavy = 80.0
+	sw_rare.crit_bonus = 0.12
+	sw_rare.block_reduction = 0.75
+	sw_rare.light_duration = 0.40
+	sw_rare.heavy_duration = 0.66
+	sw_rare.hit_window_start = 0.14
+	sw_rare.hit_window_end = 0.30
+	sw_rare.heavy_hit_start = 0.26
+	sw_rare.heavy_hit_end = 0.48
+	sw_rare.trail_color = Color(0.30, 0.76, 1.0, 0.95)
+	weapons_db[sw_rare.id] = sw_rare
 
-	# 4. Archmage's Ember Staff
-	var staff := WeaponData.new()
-	staff.id = "ember_staff"
-	staff.display_name = "Archmage's Ember Staff"
-	staff.description = "Shoots homing magic bolts & fiery blasts."
-	staff.rarity = "rare"
-	staff.style = "staff_ranged"
-	staff.light_damage = 25.0
-	staff.heavy_damage = 50.0
-	staff.stamina_cost_light = 8.0
-	staff.stamina_cost_heavy = 16.0
-	staff.mana_cost_light = 6.0
-	staff.mana_cost_heavy = 20.0
-	staff.reach = 2.3
-	staff.arc_degrees = 120.0
-	staff.knockback = 5.0
-	staff.poise_damage_light = 18.0
-	staff.poise_damage_heavy = 58.0
-	staff.crit_bonus = 0.10
-	staff.block_reduction = 0.45
-	staff.light_duration = 0.40
-	staff.heavy_duration = 0.66
-	staff.hit_window_start = 0.16
-	staff.hit_window_end = 0.24
-	staff.heavy_hit_start = 0.28
-	staff.heavy_hit_end = 0.42
-	staff.trail_color = Color(0.84, 0.40, 1.0, 0.95)
-	staff.status_id = "burn"
-	staff.status_chance_light = 0.45
-	staff.status_chance_heavy = 0.90
-	staff.status_power = 13.0
-	weapons_db[staff.id] = staff
+	# 3. Epic Sword (Act III / IV Chest or Buy 350 G)
+	var sw_epic := WeaponData.new()
+	sw_epic.id = "epic_sword"
+	sw_epic.display_name = "Epic Sword"
+	sw_epic.description = "Fast amethyst runeblade that freezes foes."
+	sw_epic.rarity = "epic"
+	sw_epic.price = 350
+	sw_epic.find_hint = "Act III / IV Chest or Buy"
+	sw_epic.style = "1h_shield"
+	sw_epic.light_damage = 46.0
+	sw_epic.heavy_damage = 86.0
+	sw_epic.stamina_cost_light = 11.0
+	sw_epic.stamina_cost_heavy = 22.0
+	sw_epic.reach = 2.80
+	sw_epic.arc_degrees = 135.0
+	sw_epic.knockback = 7.8
+	sw_epic.poise_damage_light = 42.0
+	sw_epic.poise_damage_heavy = 95.0
+	sw_epic.crit_bonus = 0.18
+	sw_epic.block_reduction = 0.80
+	sw_epic.light_duration = 0.36
+	sw_epic.heavy_duration = 0.58
+	sw_epic.hit_window_start = 0.11
+	sw_epic.hit_window_end = 0.26
+	sw_epic.heavy_hit_start = 0.22
+	sw_epic.heavy_hit_end = 0.42
+	sw_epic.trail_color = Color(0.76, 0.36, 1.0, 0.96)
+	sw_epic.status_id = "frostbite"
+	sw_epic.status_chance_light = 0.45
+	sw_epic.status_chance_heavy = 0.90
+	sw_epic.status_power = 16.0
+	weapons_db[sw_epic.id] = sw_epic
 
-	# 5. Twin Shadowfang Daggers
-	var daggers := WeaponData.new()
-	daggers.id = "twin_daggers"
-	daggers.display_name = "Twin Shadowfang Daggers"
-	daggers.description = "Very fast twin blades (+22% Crit) that cause Bleed."
-	daggers.rarity = "rare"
-	daggers.style = "dual_daggers"
-	daggers.light_damage = 19.0
-	daggers.heavy_damage = 42.0
-	daggers.stamina_cost_light = 8.0
-	daggers.stamina_cost_heavy = 18.0
-	daggers.reach = 2.05
-	daggers.arc_degrees = 125.0
-	daggers.knockback = 3.6
-	daggers.poise_damage_light = 16.0
-	daggers.poise_damage_heavy = 44.0
-	daggers.crit_bonus = 0.22
-	daggers.block_reduction = 0.48
-	daggers.light_duration = 0.28
-	daggers.heavy_duration = 0.50
-	daggers.hit_window_start = 0.08
-	daggers.hit_window_end = 0.21
-	daggers.heavy_hit_start = 0.16
-	daggers.heavy_hit_end = 0.36
-	daggers.trail_color = Color(0.96, 0.26, 0.36, 0.92)
-	daggers.status_id = "bleed"
-	daggers.status_chance_light = 0.45
-	daggers.status_chance_heavy = 1.0
-	daggers.status_power = 14.0
-	weapons_db[daggers.id] = daggers
+	# 4. Legendary Sword (Act VII Chest or Buy 650 G)
+	var sw_leg := WeaponData.new()
+	sw_leg.id = "legendary_sword"
+	sw_leg.display_name = "Legendary Sword"
+	sw_leg.description = "Radiant gold greatsword with fiery shockwaves."
+	sw_leg.rarity = "legendary"
+	sw_leg.price = 650
+	sw_leg.find_hint = "Act VII Chest or Buy"
+	sw_leg.style = "2h_heavy"
+	sw_leg.light_damage = 62.0
+	sw_leg.heavy_damage = 112.0
+	sw_leg.stamina_cost_light = 13.0
+	sw_leg.stamina_cost_heavy = 26.0
+	sw_leg.reach = 3.05
+	sw_leg.arc_degrees = 155.0
+	sw_leg.knockback = 10.5
+	sw_leg.poise_damage_light = 54.0
+	sw_leg.poise_damage_heavy = 130.0
+	sw_leg.crit_bonus = 0.25
+	sw_leg.block_reduction = 0.82
+	sw_leg.light_duration = 0.36
+	sw_leg.heavy_duration = 0.60
+	sw_leg.hit_window_start = 0.12
+	sw_leg.hit_window_end = 0.27
+	sw_leg.heavy_hit_start = 0.24
+	sw_leg.heavy_hit_end = 0.44
+	sw_leg.trail_color = Color(1.0, 0.78, 0.22, 0.98)
+	sw_leg.status_id = "burn"
+	sw_leg.status_chance_light = 0.55
+	sw_leg.status_chance_heavy = 1.0
+	sw_leg.status_power = 20.0
+	sw_leg.heavy_explosive_aoe = 3.4
+	weapons_db[sw_leg.id] = sw_leg
 
-	# 6. Dwarven Siege Arbalest
-	var crossbow := WeaponData.new()
-	crossbow.id = "heavy_arbalest"
-	crossbow.display_name = "Dwarven Siege Arbalest"
-	crossbow.description = "Shoots piercing bolts & a 3-bolt explosive spread."
-	crossbow.rarity = "epic"
-	crossbow.style = "crossbow_ranged"
-	crossbow.light_damage = 31.0
-	crossbow.heavy_damage = 26.0
-	crossbow.stamina_cost_light = 11.0
-	crossbow.stamina_cost_heavy = 24.0
-	crossbow.reach = 2.2
-	crossbow.arc_degrees = 90.0
-	crossbow.knockback = 6.8
-	crossbow.poise_damage_light = 28.0
-	crossbow.poise_damage_heavy = 45.0
-	crossbow.crit_bonus = 0.16
-	crossbow.block_reduction = 0.42
-	crossbow.light_duration = 0.38
-	crossbow.heavy_duration = 0.62
-	crossbow.hit_window_start = 0.13
-	crossbow.hit_window_end = 0.22
-	crossbow.heavy_hit_start = 0.22
-	crossbow.heavy_hit_end = 0.36
-	crossbow.trail_color = Color(0.92, 0.82, 0.42, 0.90)
-	crossbow.status_id = "bleed"
-	crossbow.status_chance_light = 0.30
-	crossbow.status_chance_heavy = 0.45
-	crossbow.status_power = 13.0
-	crossbow.projectile_pierce = 2
-	weapons_db[crossbow.id] = crossbow
-
-	# 7. Frostmourne Runeblade & Spiked Aegis
-	var frost := WeaponData.new()
-	frost.id = "frostmourne_blade"
-	frost.display_name = "Frostmourne Runeblade & Aegis"
-	frost.description = "Ice sword & shield (80% block). Freezes & shatters foes."
-	frost.rarity = "epic"
-	frost.style = "1h_shield"
-	frost.light_damage = 33.0
-	frost.heavy_damage = 60.0
-	frost.stamina_cost_light = 12.0
-	frost.stamina_cost_heavy = 24.0
-	frost.reach = 2.45
-	frost.arc_degrees = 125.0
-	frost.knockback = 6.2
-	frost.poise_damage_light = 28.0
-	frost.poise_damage_heavy = 68.0
-	frost.crit_bonus = 0.14
-	frost.block_reduction = 0.80
-	frost.light_duration = 0.37
-	frost.heavy_duration = 0.60
-	frost.hit_window_start = 0.12
-	frost.hit_window_end = 0.27
-	frost.heavy_hit_start = 0.24
-	frost.heavy_hit_end = 0.44
-	frost.trail_color = Color(0.38, 0.92, 1.0, 0.96)
-	frost.status_id = "frostbite"
-	frost.status_chance_light = 0.55
-	frost.status_chance_heavy = 1.0
-	frost.status_power = 16.0
-	weapons_db[frost.id] = frost
-
-	# 8. Vulcan's Mythic Anvil Maul
-	var maul := WeaponData.new()
-	maul.id = "vulcan_maul"
-	maul.display_name = "Vulcan's Mythic Anvil Maul"
-	maul.description = "Giant lava hammer. Heavy hits trigger fire shockwaves."
-	maul.rarity = "mythic"
-	maul.style = "2h_heavy"
-	maul.light_damage = 46.0
-	maul.heavy_damage = 86.0
-	maul.stamina_cost_light = 20.0
-	maul.stamina_cost_heavy = 36.0
-	maul.reach = 2.95
-	maul.arc_degrees = 155.0
-	maul.knockback = 11.5
-	maul.poise_damage_light = 56.0
-	maul.poise_damage_heavy = 135.0
-	maul.crit_bonus = 0.15
-	maul.block_reduction = 0.62
-	maul.light_duration = 0.54
-	maul.heavy_duration = 0.84
-	maul.hit_window_start = 0.20
-	maul.hit_window_end = 0.38
-	maul.heavy_hit_start = 0.35
-	maul.heavy_hit_end = 0.58
-	maul.trail_color = Color(1.0, 0.46, 0.08, 0.98)
-	maul.status_id = "burn"
-	maul.status_chance_light = 0.55
-	maul.status_chance_heavy = 1.0
-	maul.status_power = 19.0
-	maul.heavy_explosive_aoe = 3.4
-	weapons_db[maul.id] = maul
-
-	# 9. Venomfang Cleaver & Mire Shield (Act VI Blighted Matriarch drop)
-	var venom := WeaponData.new()
-	venom.id = "venomfang_cleaver"
-	venom.display_name = "Venomfang Cleaver & Mire Shield"
-	venom.description = "Toxic blade & shield (78% block). Poisons fast."
-	venom.rarity = "epic"
-	venom.style = "1h_shield"
-	venom.light_damage = 36.0
-	venom.heavy_damage = 64.0
-	venom.stamina_cost_light = 11.0
-	venom.stamina_cost_heavy = 23.0
-	venom.reach = 2.40
-	venom.arc_degrees = 128.0
-	venom.knockback = 6.0
-	venom.poise_damage_light = 30.0
-	venom.poise_damage_heavy = 68.0
-	venom.crit_bonus = 0.18
-	venom.block_reduction = 0.78
-	venom.light_duration = 0.35
-	venom.heavy_duration = 0.58
-	venom.hit_window_start = 0.11
-	venom.hit_window_end = 0.25
-	venom.heavy_hit_start = 0.22
-	venom.heavy_hit_end = 0.42
-	venom.trail_color = Color(0.32, 0.96, 0.34, 0.96)
-	venom.status_id = "poison"
-	venom.status_chance_light = 0.65
-	venom.status_chance_heavy = 1.0
-	venom.status_power = 18.0
-	weapons_db[venom.id] = venom
-
-	# 10. Astral Greatspear (Act VII Astral Seraph Mythic drop)
-	var spear := WeaponData.new()
-	spear.id = "astral_greatspear"
-	spear.display_name = "Starlight Astral Greatspear"
-	spear.description = "Long starlight spear (+24% Crit) with Starfall shockwaves."
-	spear.rarity = "mythic"
-	spear.style = "2h_heavy"
-	spear.light_damage = 44.0
-	spear.heavy_damage = 84.0
-	spear.stamina_cost_light = 15.0
-	spear.stamina_cost_heavy = 30.0
-	spear.reach = 3.25
-	spear.arc_degrees = 135.0
-	spear.knockback = 10.0
-	spear.poise_damage_light = 48.0
-	spear.poise_damage_heavy = 120.0
-	spear.crit_bonus = 0.24
-	spear.block_reduction = 0.65
-	spear.light_duration = 0.44
-	spear.heavy_duration = 0.72
-	spear.hit_window_start = 0.15
-	spear.hit_window_end = 0.32
-	spear.heavy_hit_start = 0.28
-	spear.heavy_hit_end = 0.50
-	spear.trail_color = Color(0.62, 0.88, 1.0, 0.98)
-	spear.status_id = "electrocuted"
-	spear.status_chance_light = 0.55
-	spear.status_chance_heavy = 1.0
-	spear.status_power = 20.0
-	spear.heavy_explosive_aoe = 3.6
-	weapons_db[spear.id] = spear
-
-	# Consumables
+	# 3 Simple Potions (Max 10 each)
 	var hp_pot := ConsumableData.new()
 	hp_pot.id = "health_potion"
 	hp_pot.display_name = "Health Potion"
-	hp_pot.description = "Restores 45+ HP fast."
-	hp_pot.icon_color = Color(0.90, 0.20, 0.25)
-	hp_pot.heal_amount = 45.0
+	hp_pot.description = "Restores 55+ HP & cures Poison/Burn."
+	hp_pot.rarity = "common"
+	hp_pot.price = 25
+	hp_pot.icon_color = Color(0.92, 0.22, 0.28)
+	hp_pot.heal_amount = 55.0
+	hp_pot.buff_type = "cleanse_basic"
 	consumables_db[hp_pot.id] = hp_pot
 
-	var stam_pot := ConsumableData.new()
-	stam_pot.id = "stamina_tonic"
-	stam_pot.display_name = "Stamina Tonic"
-	stam_pot.description = "Full Stamina + fast regen (15s)."
-	stam_pot.icon_color = Color(0.20, 0.85, 0.45)
-	stam_pot.stamina_amount = 100.0
-	stam_pot.buff_type = "stamina_regen"
-	stam_pot.buff_duration = 15.0
-	stam_pot.buff_strength = 0.60
-	consumables_db[stam_pot.id] = stam_pot
+	var pwr_pot := ConsumableData.new()
+	pwr_pot.id = "power_potion"
+	pwr_pot.display_name = "Power Potion"
+	pwr_pot.description = "+35% Attack & Spell Damage (20s)."
+	pwr_pot.rarity = "rare"
+	pwr_pot.price = 40
+	pwr_pot.icon_color = Color(0.76, 0.34, 1.0)
+	pwr_pot.buff_type = "fury"
+	pwr_pot.buff_duration = 20.0
+	pwr_pot.buff_strength = 0.35
+	consumables_db[pwr_pot.id] = pwr_pot
 
-	var def_pot := ConsumableData.new()
-	def_pot.id = "ironbark_elixir"
-	def_pot.display_name = "Ironbark Elixir"
-	def_pot.description = "Take 35% less damage (20s)."
-	def_pot.icon_color = Color(0.90, 0.65, 0.20)
-	def_pot.buff_type = "defense"
-	def_pot.buff_duration = 20.0
-	def_pot.buff_strength = 0.35
-	consumables_db[def_pot.id] = def_pot
-
-	var fury_pot := ConsumableData.new()
-	fury_pot.id = "fury_draught"
-	fury_pot.display_name = "Fury Draught"
-	fury_pot.description = "+35% melee damage (20s)."
-	fury_pot.icon_color = Color(0.75, 0.25, 0.95)
-	fury_pot.buff_type = "fury"
-	fury_pot.buff_duration = 20.0
-	fury_pot.buff_strength = 0.35
-	consumables_db[fury_pot.id] = fury_pot
-
-	var cleanse_pot := ConsumableData.new()
-	cleanse_pot.id = "cleansing_elixir"
-	cleanse_pot.display_name = "Purifying Mire Elixir"
-	cleanse_pot.description = "Cures debuffs, +35 HP & +45 Shield."
-	cleanse_pot.icon_color = Color(0.32, 0.96, 0.54)
-	cleanse_pot.heal_amount = 35.0
-	cleanse_pot.buff_type = "cleanse"
-	cleanse_pot.buff_duration = 1.0
-	cleanse_pot.buff_strength = 45.0
-	consumables_db[cleanse_pot.id] = cleanse_pot
-
-	var od_pot := ConsumableData.new()
-	od_pot.id = "overdrive_draft"
-	od_pot.display_name = "Astral Overdrive Draft"
-	od_pot.description = "+55% Overdrive & +45 Mana."
-	od_pot.icon_color = Color(1.0, 0.82, 0.26)
-	od_pot.buff_type = "overdrive_charge"
-	od_pot.buff_duration = 1.0
-	od_pot.buff_strength = 55.0
-	consumables_db[od_pot.id] = od_pot
+	var shd_pot := ConsumableData.new()
+	shd_pot.id = "shield_potion"
+	shd_pot.display_name = "Shield Potion"
+	shd_pot.description = "-35% Damage Taken + Full Stamina (20s)."
+	shd_pot.rarity = "epic"
+	shd_pot.price = 40
+	shd_pot.icon_color = Color(1.0, 0.74, 0.20)
+	shd_pot.stamina_amount = 100.0
+	shd_pot.buff_type = "defense"
+	shd_pot.buff_duration = 20.0
+	shd_pot.buff_strength = 0.35
+	consumables_db[shd_pot.id] = shd_pot
 
 	# Passive Equippable Relics
 	var vamp := RelicData.new()
@@ -597,15 +400,12 @@ func reset_new_game(custom_seed: int = -1, p_mode: String = "campaign") -> void:
 	keys.clear()
 	consumables = {
 		"health_potion": 3,
-		"stamina_tonic": 1,
-		"ironbark_elixir": 0,
-		"fury_draught": 0,
-		"cleansing_elixir": 0,
-		"overdrive_draft": 0,
+		"power_potion": 1,
+		"shield_potion": 1,
 	}
 	active_consumable_id = "health_potion"
-	unlocked_weapons = ["broadsword"]
-	equipped_weapon_id = "broadsword"
+	unlocked_weapons = ["common_sword"]
+	equipped_weapon_id = "common_sword"
 	owned_relics.clear()
 	equipped_relic_id = ""
 	upgrades = {
@@ -618,8 +418,6 @@ func reset_new_game(custom_seed: int = -1, p_mode: String = "campaign") -> void:
 	}
 	skill_trees.reset()
 	equipment.reset()
-	# Grant 1 starter Common Ember Rune so players can immediately try Rune Socketing for Torin's quest!
-	equipment.add_rune("ember", "common")
 	quests.reset()
 	combo_style.reset()
 	crafting.reset()
@@ -853,7 +651,7 @@ func get_dodge_stamina_mult() -> float:
 
 
 func get_max_potions() -> int:
-	return 5 + int(upgrades.get("alchemist", 0))
+	return 10
 
 
 func get_potion_heal_multiplier() -> float:
@@ -861,7 +659,72 @@ func get_potion_heal_multiplier() -> float:
 
 
 func get_equipped_weapon() -> WeaponData:
-	return weapons_db.get(equipped_weapon_id, weapons_db["broadsword"]) as WeaponData
+	return weapons_db.get(equipped_weapon_id, weapons_db["common_sword"]) as WeaponData
+
+
+func get_sub_bosses_defeated_count() -> int:
+	return (
+		int(necrolord_defeated_flag)
+		+ int(frost_lich_defeated_flag)
+		+ int(forge_golem_defeated_flag)
+		+ int(matriarch_defeated_flag)
+		+ int(astral_seraph_defeated_flag)
+	)
+
+
+func are_all_sub_bosses_defeated() -> bool:
+	return get_sub_bosses_defeated_count() >= SUB_BOSS_TOTAL
+
+
+func notify_sub_boss_defeated() -> void:
+	var cnt := get_sub_bosses_defeated_count()
+	sub_boss_seals_updated.emit(cnt, SUB_BOSS_TOTAL)
+	if cnt >= SUB_BOSS_TOTAL:
+		toast_requested.emit("All 5 Sub-Bosses Defeated! The Obsidian Warden's Gate is Open!", Color(1.0, 0.84, 0.24))
+	else:
+		toast_requested.emit("Sub-Boss Seal Broken (%d / %d)!" % [cnt, SUB_BOSS_TOTAL], Color(0.45, 0.94, 1.0))
+	request_autosave(true)
+
+
+func request_autosave(force: bool = false) -> void:
+	if game_mode != "campaign" or not run_active:
+		return
+	var now := Time.get_ticks_msec()
+	if not force and (now - _last_autosave_msec) < 3000:
+		return
+	_last_autosave_msec = now
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
+
+
+static func normalize_weapon_id(raw_id: String) -> String:
+	match raw_id:
+		"common_sword", "rare_sword", "epic_sword", "legendary_sword":
+			return raw_id
+		"broadsword":
+			return "common_sword"
+		"battleaxe", "greatsword", "twin_daggers":
+			return "rare_sword"
+		"ember_staff", "heavy_arbalest", "frostmourne_blade", "venomfang_cleaver":
+			return "epic_sword"
+		"vulcan_maul", "astral_greatspear":
+			return "legendary_sword"
+		_:
+			return "common_sword"
+
+
+static func normalize_consumable_id(raw_id: String) -> String:
+	match raw_id:
+		"health_potion", "power_potion", "shield_potion":
+			return raw_id
+		"stamina_tonic", "cleansing_elixir":
+			return "health_potion"
+		"fury_draught", "overdrive_draft":
+			return "power_potion"
+		"ironbark_elixir":
+			return "shield_potion"
+		_:
+			return "health_potion"
 
 
 func get_equipped_relic() -> RelicData:
@@ -1225,17 +1088,17 @@ func on_enemy_killed_detailed(species_id: String, world_pos: Vector3, was_burnin
 	var ready_quests := quests.notify_enemy_killed(species_id, is_boss)
 	quests_updated.emit()
 	if not ready_quests.is_empty():
-		pass
+		AudioManager.play_sfx("shrine_upgrade", 0.04, 1.0)
+		toast_requested.emit("Quest Ready! Tap Quest Icon to Claim!", Color(1.0, 0.86, 0.30))
 	check_achievements()
 
 
 func notify_room_entered_quests(room_id: String) -> void:
 	var ready_quests := quests.notify_room_visited(room_id)
+	quests_updated.emit()
 	if not ready_quests.is_empty():
-		quests_updated.emit()
-		for qid: String in ready_quests:
-			var q: Dictionary = QuestSystem.QUEST_DB.get(qid, {})
-			toast_requested.emit("Quest Complete: %s!" % str(q.get("title", qid)), Color(0.45, 1.0, 0.58))
+		AudioManager.play_sfx("shrine_upgrade", 0.04, 1.0)
+		toast_requested.emit("Quest Ready! Tap Quest Icon to Claim!", Color(1.0, 0.86, 0.30))
 
 
 func discover_lore_tome(tome_id: String) -> Dictionary:
@@ -1256,36 +1119,43 @@ func claim_quest(quest_id: String) -> bool:
 		return false
 	var rxp: int = int(q.get("reward_xp", 0))
 	var rgold: int = int(q.get("reward_gold", 0))
-	var rwep: String = str(q.get("reward_weapon", ""))
-	var rarm: String = str(q.get("reward_armor", ""))
-	var rtype: String = str(q.get("reward_rune_type", ""))
-	var rrar: String = str(q.get("reward_rune_rarity", "uncommon"))
+	var rpot: String = str(q.get("reward_potion_id", ""))
+	var rcnt: int = int(q.get("reward_potion_count", 0))
 
 	if rgold > 0:
 		add_gold(rgold)
 	if rxp > 0:
 		award_xp(rxp)
-	if not rwep.is_empty():
-		unlock_weapon(rwep)
-	if not rarm.is_empty():
-		grant_armor(rarm, true)
-	if not rtype.is_empty():
-		grant_rune(rtype, rrar)
+	var extra_msg := ""
+	if not rpot.is_empty() and rcnt > 0:
+		var added := add_consumable(rpot, rcnt)
+		var overflow := rcnt - added
+		if added > 0:
+			extra_msg = " + %d %s" % [added, _consumable_name(rpot)]
+		if overflow > 0:
+			add_gold(overflow * 20)
+			extra_msg += " (+%d G overflow)" % (overflow * 20)
 
 	AudioManager.play_sfx("shrine_upgrade", 0.05, 1.0)
 	quests_updated.emit()
-	toast_requested.emit("Claimed Reward: %s!" % str(q.get("title", quest_id)), Color(1.0, 0.85, 0.30))
+	toast_requested.emit("Claimed %s: +%d Gold%s!" % [str(q.get("title", quest_id)), rgold, extra_msg], Color(1.0, 0.85, 0.30))
+	request_autosave(true)
 	return true
 
 
 func grant_armor(armor_id: String, auto_equip: bool = false) -> bool:
-	if not EquipmentSystem.ARMOR_DB.has(armor_id):
+	var nid := EquipmentSystem.normalize_armor_id(armor_id)
+	if not EquipmentSystem.ARMOR_DB.has(nid):
 		return false
-	var was_new := equipment.unlock_armor(armor_id, auto_equip)
-	var adef: Dictionary = EquipmentSystem.ARMOR_DB[armor_id]
+	var adef: Dictionary = EquipmentSystem.ARMOR_DB[nid]
+	var was_new := equipment.unlock_armor(nid, auto_equip)
 	var col := equipment.get_rarity_color(str(adef.get("rarity", "common")))
 	if was_new:
-		toast_requested.emit("Armor Acquired: %s!" % str(adef.get("display_name", armor_id)), col.lightened(0.18))
+		toast_requested.emit("Armor Found: %s!" % str(adef.get("display_name", nid)), col.lightened(0.18))
+	else:
+		var bonus_g := maxi(60, int(adef.get("price", 120)) / 2)
+		add_gold(bonus_g)
+		toast_requested.emit("Already owned %s -> +%d Gold!" % [str(adef.get("display_name", nid)), bonus_g], Color(1.0, 0.84, 0.28))
 	armor_changed.emit()
 	inventory_changed.emit()
 	stats_changed.emit()
@@ -1305,14 +1175,42 @@ func equip_armor_piece(armor_id: String) -> bool:
 
 
 func purchase_armor(armor_id: String) -> bool:
-	if not EquipmentSystem.ARMOR_DB.has(armor_id) or equipment.owned_armor.has(armor_id):
+	var nid := EquipmentSystem.normalize_armor_id(armor_id)
+	if not EquipmentSystem.ARMOR_DB.has(nid) or equipment.owned_armor.has(nid):
 		return false
-	var adef: Dictionary = EquipmentSystem.ARMOR_DB[armor_id]
-	var price: int = int(adef.get("price", 150))
+	var adef: Dictionary = EquipmentSystem.ARMOR_DB[nid]
+	var price: int = int(adef.get("price", 180))
 	if gold < price:
 		return false
 	gold -= price
-	grant_armor(armor_id, true)
+	equipment.unlock_armor(nid, false)
+	equipment.equip_armor(nid)
+	player_hp = minf(get_max_hp(), player_hp + 40.0)
+	armor_changed.emit()
+	inventory_changed.emit()
+	stats_changed.emit()
+	AudioManager.play_sfx("shrine_upgrade", 0.06)
+	toast_requested.emit("Bought & Equipped %s!" % str(adef.get("display_name", nid)), equipment.get_rarity_color(str(adef.get("rarity", "common"))))
+	request_autosave(true)
+	return true
+
+
+func purchase_weapon(weapon_id: String) -> bool:
+	var wid := normalize_weapon_id(weapon_id)
+	if not weapons_db.has(wid) or unlocked_weapons.has(wid):
+		return false
+	var w: WeaponData = weapons_db[wid]
+	if gold < w.price:
+		return false
+	gold -= w.price
+	unlocked_weapons.append(wid)
+	equipped_weapon_id = wid
+	AudioManager.play_sfx("shrine_upgrade", 0.06)
+	weapon_changed.emit(equipped_weapon_id)
+	inventory_changed.emit()
+	stats_changed.emit()
+	toast_requested.emit("Bought & Equipped %s!" % w.display_name, equipment.get_rarity_color(w.rarity))
+	request_autosave(true)
 	return true
 
 
@@ -1372,17 +1270,19 @@ func has_key(key_id: String) -> bool:
 	return bool(keys.get(key_id, false))
 
 
-func add_consumable(item_id: String, count: int = 1) -> void:
-	var cur: int = int(consumables.get(item_id, 0))
+func add_consumable(item_id: String, count: int = 1) -> int:
+	var nid := normalize_consumable_id(item_id)
+	var cur: int = int(consumables.get(nid, 0))
 	var cap: int = get_max_potions()
 	var added: int = mini(count, maxi(0, cap - cur))
 	if added > 0:
-		consumables[item_id] = cur + added
+		consumables[nid] = cur + added
 		inventory_changed.emit()
+	return added
 
 
 func use_consumable(item_id: String = "") -> bool:
-	var target_id: String = item_id if not item_id.is_empty() else active_consumable_id
+	var target_id: String = normalize_consumable_id(item_id if not item_id.is_empty() else active_consumable_id)
 	var count: int = int(consumables.get(target_id, 0))
 	if count <= 0:
 		toast_requested.emit("No %s left!" % _consumable_name(target_id), Color(0.95, 0.45, 0.40))
@@ -1390,40 +1290,27 @@ func use_consumable(item_id: String = "") -> bool:
 	var data: ConsumableData = consumables_db.get(target_id)
 	if data == null:
 		return false
-	if data.heal_amount > 0.0 and player_hp >= get_max_hp() - 0.5 and data.buff_type.is_empty():
+	var p := get_tree().get_first_node_in_group("player")
+	var sc: StatusComponent = (p.get_node_or_null("StatusComponent") as StatusComponent) if p != null else null
+	var has_ailment: bool = (sc != null and sc.has_any_ailment())
+	if data.heal_amount > 0.0 and player_hp >= get_max_hp() - 0.5 and not has_ailment and data.buff_type in ["", "cleanse_basic"]:
 		toast_requested.emit("Health is already full.", Color(0.8, 0.85, 0.9))
 		return false
 
-	var heal_status_mult := 1.0
-	var p := get_tree().get_first_node_in_group("player")
-	if p != null:
-		var sc := p.get_node_or_null("StatusComponent") as StatusComponent
-		if sc != null:
-			heal_status_mult = sc.get_healing_multiplier()
-
 	consumables[target_id] = count - 1
 	if data.heal_amount > 0.0:
-		var heal := data.heal_amount * get_potion_heal_multiplier() * heal_status_mult
+		var heal := data.heal_amount * get_potion_heal_multiplier()
 		player_hp = minf(get_max_hp(), player_hp + heal)
 	if data.stamina_amount > 0.0:
 		player_stamina = minf(get_max_stamina(), player_stamina + data.stamina_amount)
 	match data.buff_type:
-		"stamina_regen":
-			stamina_buff_time = maxf(stamina_buff_time, data.buff_duration)
+		"cleanse_basic":
+			if sc != null:
+				sc.clear_debuffs()
 		"defense":
 			defense_buff_time = maxf(defense_buff_time, data.buff_duration)
 		"fury":
 			fury_buff_time = maxf(fury_buff_time, data.buff_duration)
-		"cleanse":
-			absorb_shield = maxf(absorb_shield, data.buff_strength)
-			if p != null:
-				var sc2 := p.get_node_or_null("StatusComponent") as StatusComponent
-				if sc2 != null:
-					sc2.clear_debuffs()
-		"overdrive_charge":
-			combo_style.add_overdrive_charge(data.buff_strength)
-			restore_mana(45.0)
-			style_updated.emit()
 
 	stats_changed.emit()
 	inventory_changed.emit()
@@ -1432,28 +1319,34 @@ func use_consumable(item_id: String = "") -> bool:
 
 
 func _consumable_name(item_id: String) -> String:
-	var d: ConsumableData = consumables_db.get(item_id)
+	var d: ConsumableData = consumables_db.get(normalize_consumable_id(item_id))
 	return d.display_name if d else item_id
 
 
 func unlock_weapon(weapon_id: String) -> void:
-	if not weapons_db.has(weapon_id):
+	var wid := normalize_weapon_id(weapon_id)
+	if not weapons_db.has(wid):
 		return
-	if not unlocked_weapons.has(weapon_id):
-		unlocked_weapons.append(weapon_id)
-		var w: WeaponData = weapons_db[weapon_id]
+	var w: WeaponData = weapons_db[wid]
+	if not unlocked_weapons.has(wid):
+		unlocked_weapons.append(wid)
 		var col := equipment.get_rarity_color(w.rarity)
-		toast_requested.emit("Weapon Acquired: %s!" % w.display_name, col.lightened(0.20))
+		toast_requested.emit("Sword Found: %s!" % w.display_name, col.lightened(0.20))
 		inventory_changed.emit()
 		check_achievements()
+	else:
+		var bonus_g := maxi(60, w.price / 2)
+		add_gold(bonus_g)
+		toast_requested.emit("Already owned %s -> +%d Gold!" % [w.display_name, bonus_g], Color(1.0, 0.84, 0.28))
 
 
 func equip_weapon(weapon_id: String) -> bool:
-	if not unlocked_weapons.has(weapon_id):
+	var wid := normalize_weapon_id(weapon_id)
+	if not unlocked_weapons.has(wid):
 		return false
-	if equipped_weapon_id == weapon_id:
+	if equipped_weapon_id == wid:
 		return false
-	equipped_weapon_id = weapon_id
+	equipped_weapon_id = wid
 	weapon_changed.emit(equipped_weapon_id)
 	stats_changed.emit()
 	return true
@@ -1461,7 +1354,7 @@ func equip_weapon(weapon_id: String) -> bool:
 
 func swap_weapon() -> bool:
 	if unlocked_weapons.size() <= 1:
-		toast_requested.emit("Explore Vaults & Quests to unlock up to 10 weapons!", Color(0.85, 0.78, 0.6))
+		toast_requested.emit("Find or buy Rare, Epic & Legendary Swords!", Color(0.85, 0.78, 0.6))
 		return false
 	var idx: int = unlocked_weapons.find(equipped_weapon_id)
 	var next_id: String = unlocked_weapons[(idx + 1) % unlocked_weapons.size()]
@@ -1503,14 +1396,15 @@ func purchase_relic(relic_id: String) -> bool:
 
 
 func purchase_consumable(item_id: String, price: int) -> bool:
-	if not consumables_db.has(item_id) or gold < price:
+	var nid := normalize_consumable_id(item_id)
+	if not consumables_db.has(nid) or gold < price:
 		return false
-	var cur: int = int(consumables.get(item_id, 0))
+	var cur: int = int(consumables.get(nid, 0))
 	if cur >= get_max_potions():
-		toast_requested.emit("Satchel full for this item!", Color(0.95, 0.65, 0.30))
+		toast_requested.emit("Max 10 %s carried!" % _consumable_name(nid), Color(0.95, 0.65, 0.30))
 		return false
 	gold -= price
-	add_consumable(item_id, 1)
+	add_consumable(nid, 1)
 	stats_changed.emit()
 	return true
 
@@ -1538,8 +1432,13 @@ func purchase_upgrade(stat_key: String) -> bool:
 		player_mana = get_max_mana()
 	elif stat_key == "arcane":
 		player_mana = get_max_mana()
+	var ready_q := quests.notify_shrine_upgraded()
+	quests_updated.emit()
+	if not ready_q.is_empty():
+		toast_requested.emit("Quest Ready! Tap Quest Icon to Claim!", Color(1.0, 0.86, 0.30))
 	stats_changed.emit()
 	inventory_changed.emit()
+	request_autosave(true)
 	return true
 
 
@@ -1612,17 +1511,19 @@ func apply_save_data(data: Dictionary) -> void:
 	gold = int(data.get("gold", 25))
 	keys = (data.get("keys", {}) as Dictionary).duplicate(true)
 	var saved_cons: Dictionary = data.get("consumables", {})
-	for k: String in consumables.keys():
-		consumables[k] = int(saved_cons.get(k, 0))
-	active_consumable_id = str(data.get("active_consumable_id", "health_potion"))
+	consumables = {"health_potion": 0, "power_potion": 0, "shield_potion": 0}
+	for raw_k in saved_cons.keys():
+		var nid := normalize_consumable_id(str(raw_k))
+		consumables[nid] = mini(get_max_potions(), int(consumables.get(nid, 0)) + int(saved_cons[raw_k]))
+	active_consumable_id = normalize_consumable_id(str(data.get("active_consumable_id", "health_potion")))
 	unlocked_weapons.clear()
-	for w in data.get("unlocked_weapons", ["broadsword"]):
-		var wid := str(w)
-		if weapons_db.has(wid):
+	for w in data.get("unlocked_weapons", ["common_sword"]):
+		var wid := normalize_weapon_id(str(w))
+		if weapons_db.has(wid) and not unlocked_weapons.has(wid):
 			unlocked_weapons.append(wid)
-	if unlocked_weapons.is_empty():
-		unlocked_weapons.append("broadsword")
-	equipped_weapon_id = str(data.get("equipped_weapon_id", "broadsword"))
+	if not unlocked_weapons.has("common_sword"):
+		unlocked_weapons.insert(0, "common_sword")
+	equipped_weapon_id = normalize_weapon_id(str(data.get("equipped_weapon_id", "common_sword")))
 	if not unlocked_weapons.has(equipped_weapon_id):
 		equipped_weapon_id = unlocked_weapons[0]
 	owned_relics.clear()

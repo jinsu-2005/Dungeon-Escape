@@ -278,10 +278,11 @@ func _on_died() -> void:
 		_shield_sphere.visible = false
 	GameManager.frost_lich_defeated_flag = true
 	GameManager.boss_health_changed.emit(0.0, health.max_hp, current_phase)
-	GameManager.unlock_weapon("frostmourne_blade")
+	GameManager.add_gold(200)
+	GameManager.add_consumable("health_potion", 2)
 	GameManager.add_key("glacial_heart_key", "Glacial Heart Key")
 	GameManager.boss_defeated.emit()
-	GameManager.toast_requested.emit("FROST LICH SOVEREIGN VANQUISHED! Claimed Frostmourne Runeblade!", Color(0.42, 0.96, 1.0))
+	GameManager.notify_sub_boss_defeated()
 	VFXManager.spawn_shockwave_ring(global_position, 7.5, Color(0.42, 0.96, 1.0), 0.85)
 	AudioManager.play_sfx("portal_activate", 0.05, 2.5)
 	AudioManager.play_music("explore", 2.0)

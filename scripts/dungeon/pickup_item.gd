@@ -55,17 +55,17 @@ func _ready() -> void:
 			model_path = "res://assets/models/props/bottle_A_brown.glb"
 			glow_col = Color(0.95, 0.20, 0.25)
 			sc = 1.15
-		"stamina_tonic":
-			model_path = "res://assets/models/props/bottle_A_green.glb"
-			glow_col = Color(0.22, 0.92, 0.45)
-			sc = 1.15
-		"ironbark_elixir":
-			model_path = "res://assets/models/props/bottle_B_brown.glb"
-			glow_col = Color(0.95, 0.68, 0.18)
-			sc = 1.15
-		"fury_draught":
+		"power_potion", "fury_draught":
 			model_path = "res://assets/models/props/bottle_C_green.glb"
-			glow_col = Color(0.80, 0.28, 1.0)
+			glow_col = Color(0.78, 0.30, 1.0)
+			sc = 1.15
+		"shield_potion", "ironbark_elixir":
+			model_path = "res://assets/models/props/bottle_B_brown.glb"
+			glow_col = Color(1.0, 0.74, 0.20)
+			sc = 1.15
+		"stamina_tonic":
+			model_path = "res://assets/models/props/bottle_A_brown.glb"
+			glow_col = Color(0.95, 0.20, 0.25)
 			sc = 1.15
 		"key":
 			model_path = "res://assets/models/props/key.glb"
@@ -90,7 +90,7 @@ func _ready() -> void:
 			var inst := ps.instantiate() as Node3D
 			inst.scale = Vector3.ONE * sc
 			_visual.add_child(inst)
-			if item_type in ["health_potion", "ironbark_elixir", "fury_draught", "key", "rune", "armor", "weapon"]:
+			if item_type in ["health_potion", "power_potion", "shield_potion", "ironbark_elixir", "fury_draught", "key", "rune", "armor", "weapon"]:
 				var tint := StandardMaterial3D.new()
 				tint.albedo_color = glow_col
 				tint.metallic = 0.7 if item_type in ["key", "rune", "armor", "weapon"] else 0.1
