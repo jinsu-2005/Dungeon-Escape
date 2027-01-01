@@ -139,14 +139,9 @@ func interact(_player: Node) -> void:
 		return
 	if locked_by_mechanism:
 		AudioManager.play_sfx("door_locked", 0.08)
-		if door_id == "door_11_12":
-			GameManager.toast_requested.emit("Beat all 5 Sub-Bosses first (%d / 5 done)!" % GameManager.get_sub_bosses_defeated_count(), Color(1.0, 0.65, 0.28))
-		else:
-			GameManager.toast_requested.emit(mechanism_hint, Color(0.95, 0.65, 0.30))
 		return
 	if not required_key_id.is_empty() and not GameManager.has_key(required_key_id):
 		AudioManager.play_sfx("door_locked", 0.08)
-		GameManager.toast_requested.emit("Locked — Find the %s!" % required_key_name, Color(1.0, 0.55, 0.25))
 		return
 	open_door(true)
 

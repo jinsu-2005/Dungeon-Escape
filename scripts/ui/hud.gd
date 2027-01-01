@@ -498,10 +498,11 @@ func _build_bottom_prompts() -> void:
 
 func _refresh_platform_layout() -> void:
 	var is_and := SaveManager.is_android_platform()
+	var is_campaign := (GameManager.game_mode == "campaign")
 	if _skill_bar:
 		_skill_bar.visible = not is_and
 	if _desktop_quest_btn:
-		_desktop_quest_btn.visible = not is_and
+		_desktop_quest_btn.visible = (not is_and) and is_campaign
 	if _controls_hint:
 		_controls_hint.visible = not is_and
 		if not is_and:
@@ -512,6 +513,7 @@ func _refresh_platform_layout() -> void:
 				SaveManager.get_action_glyph("use_potion"),
 			]
 	if _minimap_panel:
+		_minimap_panel.visible = is_campaign
 		if is_and:
 			if _minimap:
 				_minimap.custom_minimum_size = Vector2(152, 118)
@@ -527,16 +529,12 @@ func _refresh_platform_layout() -> void:
 			_minimap_panel.offset_right = -16.0
 			_minimap_panel.offset_bottom = 186.0
 	if _goal_panel:
-		if is_and:
-			_goal_panel.offset_left = -234.0
-			_goal_panel.offset_top = 176.0
-			_goal_panel.offset_right = -14.0
-			_goal_panel.offset_bottom = 216.0
-		else:
-			_goal_panel.offset_left = -244.0
-			_goal_panel.offset_top = 192.0
-			_goal_panel.offset_right = -16.0
-			_goal_panel.offset_bottom = 230.0
+		# v4.1: Remove noisy yellow Goal box in Campaign; show compact clean mode counter ONLY in Boss Rush / Endless Abyss!
+		_goal_panel.visible = not is_campaign
+		_goal_panel.offset_left = -160.0
+		_goal_panel.offset_top = 14.0
+		_goal_panel.offset_right = -14.0
+		_goal_panel.offset_bottom = 56.0
 	if _prompt_panel:
 		if is_and:
 			_prompt_panel.offset_left = -190.0
@@ -552,8 +550,10 @@ func _refresh_platform_layout() -> void:
 		_room_banner_panel.offset_top = 66.0 if is_and else 14.0
 		_room_banner_panel.offset_bottom = 108.0 if is_and else 56.0
 	if _boss_panel:
-		_boss_panel.offset_top = 114.0 if is_and else 64.0
-		_boss_panel.offset_bottom = 176.0 if is_and else 126.0
+		_boss_panel.offset_top = 70.0 if is_and else 18.0
+		_boss_panel.offset_bottom = 132.0 if is_and else 80.0
+	if touch_controls:
+		touch_controls._refresh_visibility()
 	_refresh_goal()
 	_refresh_hud()
 
@@ -567,18 +567,14 @@ func _refresh_goal() -> void:
 
 	match GameManager.game_mode:
 		"endless_abyss":
-			_goal_label.text = "Abyss Floor %d" % GameManager.abyss_current_floor
+			_goal_label.text = "Floor %d • %s" % [GameManager.abyss_current_floor, GameManager.get_difficulty_label()]
 		"boss_rush":
 			var ctrl := get_parent() as BossRushController
 			var rnd := ctrl.current_round if ctrl else 1
 			var secs := ctrl.rush_elapsed if ctrl else 0.0
-			_goal_label.text = "Boss %d/%d  •  %.0fs" % [rnd, BossRushController.TOTAL_ROUNDS, secs]
+			_goal_label.text = "Boss %d/%d • %.0fs" % [rnd, BossRushController.TOTAL_ROUNDS, secs]
 		_:
-			var step := DungeonData.get_wayfinder_step(GameManager.current_room_id)
-			if step.is_empty():
-				_goal_label.text = "Goal: Escape the Dungeon"
-			else:
-				_goal_label.text = "Goal: %s" % str(step["goal_title"])
+			_goal_label.text = ""
 
 
 func _refresh_skill_bar() -> void:
@@ -617,23 +613,18 @@ func _refresh_hud() -> void:
 	else:
 		_potion_label.text = "x%d [%s]" % [hp_pots, SaveManager.get_action_glyph("use_potion")]
 
-	var held_keys: PackedStringArray = []
-	for pair in [
-		["bronze_key", "Bronze"], ["crypt_key", "Crypt"], ["rime_seal_key", "Rime"],
-		["foundry_master_key", "Foundry"], ["glacial_heart_key", "Glacial"],
-		["abyssal_core_key", "Abyssal"], ["mire_seal_key", "Mire"],
-		["mire_crown_key", "MireCrown"], ["astral_cipher_key", "Astral"],
-		["starlight_sigil", "Starlight"], ["escape_sigil", "Sigil"]
-	]:
-		if GameManager.has_key(str(pair[0])):
-			held_keys.append(str(pair[1]))
-	if held_keys.is_empty():
+	var key_cnt := 0
+	for k_id in GameManager.keys.keys():
+		if bool(GameManager.keys.get(k_id, false)):
+			key_cnt += 1
+	var diff_txt := GameManager.get_difficulty_label().to_upper()
+	if key_cnt <= 0:
 		_keys_row.visible = false
-		_vitals_panel.offset_bottom = 114.0 if not is_and else 124.0
+		_vitals_panel.offset_bottom = 114.0 if not is_and else 120.0
 	else:
 		_keys_row.visible = true
-		_keys_label.text = ", ".join(held_keys)
-		_vitals_panel.offset_bottom = 136.0 if not is_and else 148.0
+		_keys_label.text = "x%d Keys  •  %s" % [key_cnt, diff_txt]
+		_vitals_panel.offset_bottom = 136.0 if not is_and else 142.0
 
 	_refresh_quest_badge()
 	_refresh_skill_bar()
@@ -670,14 +661,18 @@ func _on_room_entered(rid: String, title: String) -> void:
 	]
 	if _boss_panel and GameManager.game_mode == "campaign" and not boss_rooms.has(rid):
 		_boss_panel.visible = false
-	if _room_banner_tween and _room_banner_tween.is_valid():
-		_room_banner_tween.kill()
-	_room_banner_panel.modulate.a = 0.0
-	_room_banner_tween = create_tween()
-	_room_banner_tween.set_ignore_time_scale(true)
-	_room_banner_tween.tween_property(_room_banner_panel, "modulate:a", 1.0, 0.30)
-	_room_banner_tween.tween_interval(1.8)
-	_room_banner_tween.tween_property(_room_banner_panel, "modulate:a", 0.0, 0.55)
+	# Never overlap Room/Round Banner with an active Boss Health Bar!
+	if _boss_panel != null and _boss_panel.visible:
+		_room_banner_panel.modulate.a = 0.0
+	else:
+		if _room_banner_tween and _room_banner_tween.is_valid():
+			_room_banner_tween.kill()
+		_room_banner_panel.modulate.a = 0.0
+		_room_banner_tween = create_tween()
+		_room_banner_tween.set_ignore_time_scale(true)
+		_room_banner_tween.tween_property(_room_banner_panel, "modulate:a", 1.0, 0.25)
+		_room_banner_tween.tween_interval(1.6)
+		_room_banner_tween.tween_property(_room_banner_panel, "modulate:a", 0.0, 0.45)
 	_refresh_goal()
 	if _minimap:
 		_minimap.queue_redraw()
@@ -689,8 +684,15 @@ func _on_prompt_changed(text: String) -> void:
 
 
 func _show_toast(message: String, color: Color) -> void:
+	var trimmed := message.strip_edges()
+	if trimmed.is_empty():
+		return
+	# Deduplicate identical active toasts so tapping a locked door never spams lines
+	for child in _toast_box.get_children():
+		if child is Label and (child as Label).text == trimmed:
+			return
 	var lbl := Label.new()
-	lbl.text = message
+	lbl.text = trimmed
 	lbl.add_theme_font_size_override("font_size", UITheme.fs(14))
 	lbl.add_theme_color_override("font_color", color)
 	lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.95))
@@ -700,13 +702,17 @@ func _show_toast(message: String, color: Color) -> void:
 		_toast_box.get_child(0).queue_free()
 	var tw := lbl.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.tween_interval(2.0)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.45)
+	tw.tween_interval(1.8)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.40)
 	tw.tween_callback(lbl.queue_free)
 
 
 func _on_boss_started(boss_name: String, max_hp: float) -> void:
 	_active_boss_name = boss_name.to_upper()
+	if _room_banner_tween and _room_banner_tween.is_valid():
+		_room_banner_tween.kill()
+	if _room_banner_panel:
+		_room_banner_panel.modulate.a = 0.0
 	_boss_panel.visible = true
 	_boss_name_label.text = "%s — PHASE I" % _active_boss_name
 	_boss_bar.max_value = max_hp
@@ -794,7 +800,8 @@ class DungeonMinimap extends Control:
 
 			var btype: String = str(r["beat_type"])
 			var is_boss := (btype == "climax" or btype == "miniboss")
-			var is_shrine := (btype == "rest" or DungeonData.WAYSTONE_ROOMS.has(rid))
+			var is_waystone := DungeonData.WAYSTONE_ROOMS.has(rid)
+			var is_guide_hub := (btype == "rest" and not is_waystone)
 			var col := Color(biome_col.r * 0.42, biome_col.g * 0.42, biome_col.b * 0.45, 0.70)
 			var border_c := Color(0.58, 0.62, 0.74, 0.52)
 
@@ -805,9 +812,12 @@ class DungeonMinimap extends Control:
 			elif is_boss:
 				col = Color(0.92, 0.22, 0.20, 0.95) if disc else Color(0.56, 0.16, 0.18, 0.80)
 				border_c = Color(1.0, 0.58, 0.48, 0.88)
-			elif is_shrine:
+			elif is_waystone:
 				col = Color(0.28, 0.86, 1.0, 0.94) if disc else Color(0.16, 0.46, 0.58, 0.76)
 				border_c = Color(0.65, 0.98, 1.0, 0.88)
+			elif is_guide_hub:
+				col = Color(0.32, 0.72, 0.58, 0.90) if disc else Color(0.20, 0.42, 0.36, 0.68)
+				border_c = Color(0.70, 0.96, 0.84, 0.82)
 			elif disc:
 				if bool(GameManager.cleared_rooms.get(rid, false)):
 					col = Color(0.26, 0.74, 0.44, 0.92)
@@ -821,12 +831,14 @@ class DungeonMinimap extends Control:
 			draw_rect(rect, col, true)
 			draw_rect(rect, border_c, false, 1.5 if rid == GameManager.current_room_id else 1.0)
 
-			if is_shrine:
+			if is_waystone:
 				var pts := PackedVector2Array([
 					r_center + Vector2(0, -4), r_center + Vector2(4, 0),
 					r_center + Vector2(0, 4), r_center + Vector2(-4, 0)
 				])
-				draw_colored_polygon(pts, Color(0.75, 1.0, 1.0))
+				draw_colored_polygon(pts, Color(0.85, 1.0, 1.0))
+			elif is_guide_hub:
+				draw_circle(r_center, 3.0, Color(0.82, 1.0, 0.86))
 
 			if is_boss:
 				draw_circle(r_center, 4.0, UITheme.COL_GOLD)

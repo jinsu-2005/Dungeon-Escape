@@ -40,6 +40,13 @@ func _ready() -> void:
 		GameManager.reset_new_game(-1, "boss_rush")
 	GameManager.game_mode = "boss_rush"
 	GameManager.current_room_id = "boss_rush_arena"
+	# Always restore full HP, Stamina, Mana & cooldowns when starting or retrying Boss Rush!
+	GameManager.player_hp = GameManager.get_max_hp()
+	GameManager.player_stamina = GameManager.get_max_stamina()
+	GameManager.player_mana = GameManager.get_max_mana()
+	GameManager.absorb_shield = 0.0
+	GameManager.skill_cooldowns = [0.0, 0.0, 0.0, 0.0]
+	GameManager.stats_changed.emit()
 	# Give challengers starting supplies & weapons if launching fresh into Boss Rush
 	if GameManager.unlocked_weapons.size() <= 1:
 		for wid: String in ["rare_sword", "epic_sword"]:
@@ -79,6 +86,7 @@ func _ready() -> void:
 	if hud.touch_controls:
 		hud.touch_controls.move_changed.connect(player.set_touch_move_vector)
 		hud.touch_controls.look_delta.connect(player.add_touch_look_delta)
+		hud.touch_controls.attack_pressed.connect(player.trigger_touch_attack)
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
 	hud.quests_requested.connect(menus.open_quests)

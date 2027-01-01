@@ -50,6 +50,7 @@ func _ready() -> void:
 	if world.player and hud.touch_controls:
 		hud.touch_controls.move_changed.connect(world.player.set_touch_move_vector)
 		hud.touch_controls.look_delta.connect(world.player.add_touch_look_delta)
+		hud.touch_controls.attack_pressed.connect(world.player.trigger_touch_attack)
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
 	hud.map_requested.connect(_toggle_full_map)

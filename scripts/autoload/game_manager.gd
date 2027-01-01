@@ -1432,7 +1432,6 @@ func equip_weapon(weapon_id: String) -> bool:
 
 func swap_weapon() -> bool:
 	if unlocked_weapons.size() <= 1:
-		toast_requested.emit("Find or buy Rare, Epic & Legendary Swords!", Color(0.85, 0.78, 0.6))
 		return false
 	var idx: int = unlocked_weapons.find(equipped_weapon_id)
 	var next_id: String = unlocked_weapons[(idx + 1) % unlocked_weapons.size()]
@@ -1531,7 +1530,7 @@ func rest_at_shrine(room_id: String) -> void:
 		if sc != null:
 			sc.clear_debuffs()
 	stats_changed.emit()
-	toast_requested.emit("Restored at Shrine — Ailments Cleansed & Progress Saved", Color(0.40, 0.90, 1.0))
+	toast_requested.emit("Restored & Saved!", Color(0.40, 0.90, 1.0))
 
 
 func request_shake(trauma: float) -> void:
