@@ -1,0 +1,479 @@
+name: Build & Release Dungeon Mode
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.0 — leave blank to read project.godot)"
+        required: false
+        default: ""
+      create_release:
+        description: "Publish GitHub Release with all platform packages"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE: "4.8-stable"
+  GODOT_TEMPLATES_DIR: "4.8.stable"
+
+jobs:
+  prepare:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      should_release: ${{ steps.ver.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        shell: bash
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            SHOULD_REL="true"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VER="${{ inputs.version }}"
+            VER="${VER#v}"
+            SHOULD_REL="${{ inputs.create_release }}"
+          else
+            VER=$(grep -oP 'config/version="\K[^"]+' project.godot)
+            SHOULD_REL="${{ inputs.create_release }}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_REL}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: v${VER} (publish=${SHOULD_REL})"
+
+  test:
+    name: Headless Import & Unit Tests
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Godot Linux binary
+        id: cache-godot-linux
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot-linux
+          key: godot-linux-${{ env.GODOT_RELEASE }}
+
+      - name: Install Godot ${{ env.GODOT_RELEASE }} (Linux)
+        if: steps.cache-godot-linux.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-linux
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-linux
+          chmod +x /tmp/godot-linux/Godot_v${GODOT_RELEASE}_linux.x86_64
+          rm -f /tmp/godot.zip
+
+      - name: Sync version & run headless tests
+        run: |
+          node tools/sync_version.mjs "${{ needs.prepare.outputs.version }}"
+          GODOT="/tmp/godot-linux/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          "$GODOT" --headless --path . --import || true
+          "$GODOT" --headless --path . res://tests/test_suite.tscn
+          "$GODOT" --headless --path . res://tests/test_desktop_e2e.tscn
+
+  build-windows:
+    name: Windows (Portable, Inno Setup & MSIX)
+    needs: [prepare, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Godot Windows & Export Templates
+        id: cache-godot-win
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\godot-ci
+            ~\AppData\Roaming\Godot\export_templates\4.8.stable
+          key: godot-win-templates-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot, Export Templates & rcedit
+        if: steps.cache-godot-win.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "C:\godot-ci" | Out-Null
+          $tplDir = Join-Path $env:APPDATA "Godot\export_templates\${{ env.GODOT_TEMPLATES_DIR }}"
+          New-Item -ItemType Directory -Force -Path $tplDir | Out-Null
+
+          curl.exe -fSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_RELEASE }}/Godot_v${{ env.GODOT_RELEASE }}_win64.exe.zip" -o "C:\godot-ci\godot.zip"
+          Expand-Archive -Path "C:\godot-ci\godot.zip" -DestinationPath "C:\godot-ci" -Force
+          Remove-Item "C:\godot-ci\godot.zip" -Force
+
+          curl.exe -fSL "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_RELEASE }}/Godot_v${{ env.GODOT_RELEASE }}_export_templates.tpz" -o "C:\godot-ci\templates.zip"
+          Expand-Archive -Path "C:\godot-ci\templates.zip" -DestinationPath "C:\godot-ci\tpl_extract" -Force
+          Copy-Item "C:\godot-ci\tpl_extract\templates\*" $tplDir -Recurse -Force
+          Remove-Item "C:\godot-ci\templates.zip", "C:\godot-ci\tpl_extract" -Recurse -Force
+
+          curl.exe -fSL "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -o "C:\godot-ci\rcedit-x64.exe"
+
+      - name: Configure Godot rcedit, Sync Version & Export Windows Binary
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          node tools/sync_version.mjs $ver
+
+          $cfgDir = Join-Path $env:APPDATA "Godot"
+          New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
+          @(
+            '[gd_resource type="EditorSettings" format=3]',
+            '',
+            '[resource]',
+            'export/windows/rcedit = "C:/godot-ci/rcedit-x64.exe"'
+          ) | Set-Content -Encoding UTF8 (Join-Path $cfgDir "editor_settings-4.8.tres")
+
+          New-Item -ItemType Directory -Force -Path "builds\windows", "dist" | Out-Null
+          $godot = "C:\godot-ci\Godot_v${{ env.GODOT_RELEASE }}_win64_console.exe"
+          & $godot --headless --path . --import
+          & $godot --headless --path . --export-release "Windows Desktop" "builds/windows/Dungeon Mode - The Escape.exe"
+          if (-not (Test-Path "builds\windows\Dungeon Mode - The Escape.exe")) {
+            throw "Windows export failed: binary missing"
+          }
+
+          # Explicit rcedit pass guarantees native Windows Explorer/taskbar icon & metadata (zero Godot icon takeover)
+          & "C:\godot-ci\rcedit-x64.exe" "builds\windows\Dungeon Mode - The Escape.exe" `
+            --set-icon "assets\icons\app\app_icon.ico" `
+            --set-file-version "$ver.0" `
+            --set-product-version "$ver.0" `
+            --set-version-string "ProductName" "Dungeon Mode: The Escape" `
+            --set-version-string "FileDescription" "Dungeon Mode: The Escape - 3D Fantasy Action-Adventure" `
+            --set-version-string "CompanyName" "Jinsu J" `
+            --set-version-string "LegalCopyright" "Copyright (c) Jinsu J"
+
+      - name: Package Windows Portable (.zip)
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $stage = "staging\windows_portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "builds\windows\Dungeon Mode - The Escape.exe" $stage -Force
+          if (Test-Path "THIRD_PARTY_NOTICES.txt") { Copy-Item "THIRD_PARTY_NOTICES.txt" $stage -Force }
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\Dungeon-Mode-The-Escape-v$ver-Windows-Portable-x64.zip" -Force
+
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=$ver" "packaging\windows\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed" }
+
+      - name: Build Microsoft Store Package (.msix)
+        shell: pwsh
+        env:
+          MSIX_PACKAGE_NAME: ${{ secrets.MSIX_PACKAGE_NAME }}
+          MSIX_PUBLISHER: ${{ secrets.MSIX_PUBLISHER }}
+          MSIX_CERT_BASE64: ${{ secrets.MSIX_CERT_BASE64 }}
+          MSIX_CERT_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $stage = "staging\msix"
+          New-Item -ItemType Directory -Force -Path "$stage\Assets" | Out-Null
+          Copy-Item "builds\windows\Dungeon Mode - The Escape.exe" $stage -Force
+          if (Test-Path "THIRD_PARTY_NOTICES.txt") { Copy-Item "THIRD_PARTY_NOTICES.txt" $stage -Force }
+          Copy-Item "packaging\msix\Assets\*" "$stage\Assets" -Recurse -Force
+
+          $manifest = Get-Content "packaging\msix\AppxManifest.xml" -Raw
+          if ($env:MSIX_PACKAGE_NAME) {
+            $manifest = $manifest -replace 'Name="JinsuJ\.DungeonModeTheEscape"', "Name=`"$($env:MSIX_PACKAGE_NAME)`""
+          }
+          if ($env:MSIX_PUBLISHER) {
+            $manifest = $manifest -replace 'Publisher="CN=Jinsu J"', "Publisher=`"$($env:MSIX_PUBLISHER)`""
+          }
+          $manifest | Set-Content -Encoding UTF8 "$stage\AppxManifest.xml"
+
+          $sdkBin = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $makeappx = Join-Path $sdkBin.FullName "makeappx.exe"
+          $signtool = Join-Path $sdkBin.FullName "signtool.exe"
+          $msixOut = "dist\Dungeon-Mode-The-Escape-v$ver-Windows-x64.msix"
+          & $makeappx pack /d $stage /p $msixOut /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
+
+          if ($env:MSIX_CERT_BASE64 -and $env:MSIX_CERT_PASSWORD) {
+            $pfx = "staging\msix_cert.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:MSIX_CERT_BASE64))
+            & $signtool sign /fd SHA256 /a /f $pfx /p $env:MSIX_CERT_PASSWORD $msixOut
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          } else {
+            Write-Host "MSIX packaged unsigned (ready for Microsoft Partner Center Store upload or local signing)."
+          }
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/*
+
+  build-android:
+    name: Android (Universal & ARM64-v8a)
+    needs: [prepare, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Godot Linux & Export Templates
+        id: cache-godot-android
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-linux
+            ~/.local/share/godot/export_templates/4.8.stable
+          key: godot-linux-templates-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot & Export Templates
+        if: steps.cache-godot-android.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-linux ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-linux
+          chmod +x /tmp/godot-linux/Godot_v${GODOT_RELEASE}_linux.x86_64
+          rm -f /tmp/godot.zip
+
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o /tmp/templates.zip
+          unzip -o /tmp/templates.zip -d /tmp/tpl_extract
+          cp -r /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}/
+          rm -rf /tmp/templates.zip /tmp/tpl_extract
+
+      - name: Configure Android SDK, Keystore & Export APKs
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VER="${{ needs.prepare.outputs.version }}"
+          node tools/sync_version.mjs "$VER"
+
+          ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platform-tools" >/dev/null 2>&1 || true
+
+          KEYSTORE_PATH="/tmp/dungeon_mode_release.keystore"
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS:-dungeonmode}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            KEY_ALIAS="dungeonmode"
+            KEY_PASS="DungeonModeReleaseKey2027"
+            keytool -genkey -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=Jinsu J, OU=Games, O=Dungeon Mode, L=Local, ST=State, C=US"
+          fi
+
+          mkdir -p ~/.config/godot builds/android dist
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "%s"\nexport/android/debug_keystore_pass = "%s"\n' \
+            "${JAVA_HOME}" "${ANDROID_SDK}" "${KEYSTORE_PATH}" "${KEY_ALIAS}" "${KEY_PASS}" \
+            > ~/.config/godot/editor_settings-4.8.tres
+
+          # Inject release keystore settings for CI signing (never committed to repo)
+          node -e '
+            const fs = require("fs");
+            let cfg = fs.readFileSync("export_presets.cfg", "utf8");
+            const ks = `keystore/release="${process.argv[1]}"\nkeystore/release_user="${process.argv[2]}"\nkeystore/release_password="${process.argv[3]}"\npackage/signed=true`;
+            cfg = cfg.replace(/package\/signed=true/g, ks);
+            fs.writeFileSync("export_presets.cfg", cfg);
+          ' "$KEYSTORE_PATH" "$KEY_ALIAS" "$KEY_PASS"
+
+          GODOT="/tmp/godot-linux/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          "$GODOT" --headless --path . --import || true
+          "$GODOT" --headless --path . --export-release "Android Universal" "dist/Dungeon-Mode-v${VER}-Android-Universal.apk"
+          "$GODOT" --headless --path . --export-release "Android ARM64" "dist/Dungeon-Mode-v${VER}-Android-ARM64-v8a.apk"
+          rm -f "$KEYSTORE_PATH"
+          ls -lh dist/*.apk
+
+      - name: Upload Android Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: dist/*.apk
+
+  build-linux:
+    name: Linux (x86_64)
+    needs: [prepare, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Godot Linux & Export Templates
+        id: cache-godot-linux-tpl
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-linux
+            ~/.local/share/godot/export_templates/4.8.stable
+          key: godot-linux-templates-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot & Export Templates
+        if: steps.cache-godot-linux-tpl.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-linux ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-linux
+          chmod +x /tmp/godot-linux/Godot_v${GODOT_RELEASE}_linux.x86_64
+          rm -f /tmp/godot.zip
+
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o /tmp/templates.zip
+          unzip -o /tmp/templates.zip -d /tmp/tpl_extract
+          cp -r /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}/
+          rm -rf /tmp/templates.zip /tmp/tpl_extract
+
+      - name: Export & Package Linux Release (.tar.gz)
+        run: |
+          VER="${{ needs.prepare.outputs.version }}"
+          node tools/sync_version.mjs "$VER"
+          mkdir -p builds/linux dist staging/linux/Dungeon-Mode-The-Escape
+
+          GODOT="/tmp/godot-linux/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          "$GODOT" --headless --path . --import || true
+          "$GODOT" --headless --path . --export-release "Linux x86_64" "builds/linux/Dungeon-Mode-The-Escape.x86_64"
+
+          STAGE="staging/linux/Dungeon-Mode-The-Escape"
+          cp "builds/linux/Dungeon-Mode-The-Escape.x86_64" "$STAGE/"
+          chmod +x "$STAGE/Dungeon-Mode-The-Escape.x86_64"
+          cp "packaging/linux/dungeon-mode-the-escape.desktop" "$STAGE/"
+          cp "packaging/linux/icons/dungeon_mode_256.png" "$STAGE/dungeon-mode-the-escape.png"
+          [[ -f THIRD_PARTY_NOTICES.txt ]] && cp THIRD_PARTY_NOTICES.txt "$STAGE/"
+          tar -czf "dist/Dungeon-Mode-The-Escape-v${VER}-Linux-x86_64.tar.gz" -C staging/linux Dungeon-Mode-The-Escape
+          ls -lh dist/*.tar.gz
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/*.tar.gz
+
+  build-macos:
+    name: macOS (Universal DMG)
+    needs: [prepare, test]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Godot macOS & Export Templates
+        id: cache-godot-macos
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-macos
+            ~/Library/Application Support/Godot/export_templates/4.8.stable
+          key: godot-macos-templates-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot macOS & Export Templates
+        if: steps.cache-godot-macos.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-macos "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATES_DIR}"
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_macos.universal.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-macos
+          rm -f /tmp/godot.zip
+
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o /tmp/templates.zip
+          unzip -o /tmp/templates.zip -d /tmp/tpl_extract
+          cp -r /tmp/tpl_extract/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATES_DIR}/"
+          rm -rf /tmp/templates.zip /tmp/tpl_extract
+
+      - name: Export, Ad-Hoc Sign & Package macOS DMG
+        run: |
+          VER="${{ needs.prepare.outputs.version }}"
+          node tools/sync_version.mjs "$VER"
+          mkdir -p builds/macos dist staging/dmg
+
+          GODOT="/tmp/godot-macos/Godot.app/Contents/MacOS/Godot"
+          "$GODOT" --headless --path . --import || true
+          "$GODOT" --headless --path . --export-release "macOS Universal" "builds/macos/Dungeon Mode - The Escape.zip"
+
+          unzip -o "builds/macos/Dungeon Mode - The Escape.zip" -d staging/dmg
+          APP_BUNDLE=$(find staging/dmg -maxdepth 2 -name "*.app" | head -n 1)
+          codesign --force --deep --sign - "$APP_BUNDLE"
+          ln -s /Applications staging/dmg/Applications
+          [[ -f THIRD_PARTY_NOTICES.txt ]] && cp THIRD_PARTY_NOTICES.txt staging/dmg/
+
+          hdiutil create -volname "Dungeon Mode - The Escape" \
+            -srcfolder staging/dmg -ov -format UDZO \
+            "dist/Dungeon-Mode-The-Escape-v${VER}-macOS-Universal.dmg"
+          ls -lh dist/*.dmg
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/*.dmg
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build-windows, build-android, build-linux, build-macos]
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download All Platform Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_files
+          merge-multiple: true
+
+      - name: Generate SHA-256 Checksums
+        working-directory: release_files
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: "Dungeon Mode: The Escape ${{ needs.prepare.outputs.tag }}"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## Dungeon Mode: The Escape (${{ needs.prepare.outputs.tag }})
+            **Developer:** Jinsu J
+
+            ### Platform Downloads
+            | Platform | File | Notes |
+            |---|---|---|
+            | **Windows Installer** | `Dungeon-Mode-The-Escape-v${{ needs.prepare.outputs.version }}-Windows-Setup.exe` | Recommended Windows 10/11 installer (Inno Setup) |
+            | **Windows Portable** | `Dungeon-Mode-The-Escape-v${{ needs.prepare.outputs.version }}-Windows-Portable-x64.zip` | Extract & play anywhere |
+            | **Microsoft Store / MSIX** | `Dungeon-Mode-The-Escape-v${{ needs.prepare.outputs.version }}-Windows-x64.msix` | Windows Store / MSIX package |
+            | **Android (ARM64 — Latest)** | `Dungeon-Mode-v${{ needs.prepare.outputs.version }}-Android-ARM64-v8a.apk` | Leanest APK for modern 64-bit Android devices |
+            | **Android (Universal)** | `Dungeon-Mode-v${{ needs.prepare.outputs.version }}-Android-Universal.apk` | Broad compatibility (`armeabi-v7a` + `arm64-v8a`) |
+            | **macOS (Universal)** | `Dungeon-Mode-The-Escape-v${{ needs.prepare.outputs.version }}-macOS-Universal.dmg` | Apple Silicon & Intel `.app` bundle |
+            | **Linux (x86_64)** | `Dungeon-Mode-The-Escape-v${{ needs.prepare.outputs.version }}-Linux-x86_64.tar.gz` | Standalone binary + `.desktop` launcher & icon |
+
+            *Verify file integrity with `SHA256SUMS.txt`.*
+          files: |
+            release_files/*

@@ -28,6 +28,7 @@ var _card_stats: Label
 var _card_btn_row: HBoxContainer
 var _slide_index: int = 0
 var _is_true_ending: bool = false
+var _surprise_claimed: bool = false
 
 
 static func calculate_ending_grade(bosses_slain: int, rooms_found: int, feats_unlocked: int, elapsed_sec: float) -> Dictionary:
@@ -162,6 +163,7 @@ func is_active() -> bool:
 func start_ending(world: DungeonWorld) -> void:
 	_world_ref = world
 	_is_true_ending = _count_bosses_slain() >= 6
+	_surprise_claimed = false
 	_slide_index = 0
 	_cutscene_t = 0.0
 	_cutscene_active = true
@@ -269,7 +271,7 @@ func _show_slide(idx: int) -> void:
 					+ "Alden steps out into bright morning sunshine — you beat the dungeon and escaped like a true champion!"
 				)
 			_add_slide_btn("Celebrate! >>", func() -> void: _show_slide(1), true)
-		_:
+		1:
 			var bosses := _count_bosses_slain()
 			var info := calculate_ending_grade(
 				bosses, GameManager.discovered_rooms.size(),
@@ -283,12 +285,13 @@ func _show_slide(idx: int) -> void:
 			var diff_lbl := GameManager.get_difficulty_label().to_upper()
 			var hell_tag := "  •  HELL CONQUEROR!" if GameManager.difficulty_mode == "hell" else ""
 
+			_card_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.09, 0.085, 0.14, 0.97), UITheme.COL_GOLD, 3, 14, 22))
 			_card_badge.text = "★ GRADE %s • %s MODE%s ★" % [grade, diff_lbl, hell_tag]
 			_card_badge.add_theme_color_override("font_color", col)
 			_card_title.text = hero_title.to_upper()
 			_card_body.text = (
-				"Woohoo! What an adventure — thanks for playing Dungeon Escape!\n"
-				+ "Game Developer: Jinsu J"
+				"Woohoo! What an adventure — thanks for playing Dungeon Mode: The Escape!\n"
+				+ "Developer: Jinsu J"
 			)
 			_card_body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_card_stats.visible = true
@@ -303,6 +306,36 @@ func _show_slide(idx: int) -> void:
 				bosses, GameManager.discovered_rooms.size(), DungeonData.ROOMS.size(),
 				GameManager.unlocked_weapons.size(), GameManager.equipment.owned_armor.size(),
 			]
+
+			_add_slide_btn("Open Surprise! ★", func() -> void: _show_slide(2), true)
+			_add_slide_btn("Keep Exploring", _on_keep_exploring, false)
+			_add_slide_btn("Main Menu", _on_main_menu, false)
+		_:
+			# FINALE SURPRISE: Secret Developer Gift + Crisp Cliffhanger Tease!
+			if not _surprise_claimed:
+				_surprise_claimed = true
+				GameManager.add_gold(500)
+				GameManager.consumables["health_potion"] = int(GameManager.consumables.get("health_potion", 0)) + 3
+				GameManager.player_hp = GameManager.get_max_hp()
+				GameManager.stats_changed.emit()
+				GameManager.inventory_changed.emit()
+				SaveManager.save_game()
+				AudioManager.play_sfx("shrine_upgrade", 0.04, 3.5)
+
+			_card_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.06, 0.075, 0.145, 0.98), UITheme.COL_ARCANE, 3, 14, 22))
+			_card_badge.text = "✦ FINALE SURPRISE UNLOCKED ✦"
+			_card_badge.add_theme_color_override("font_color", UITheme.COL_ARCANE)
+			_card_title.text = "SECRET GIFT & A NEW HORIZON"
+			_card_body.text = (
+				"SURPRISE GIFT FROM DEVELOPER JINSU J!\n"
+				+ "+500 Gold  •  +3 Health Potions  •  Full Vitality Restored\n\n"
+				+ "...Wait. As the golden portal seals behind Alden, a deep horn echoes across the sunlit cliffs. "
+				+ "A colossal shadow rises on the horizon—the dungeon was only the beginning."
+			)
+			_card_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			_card_stats.visible = true
+			_card_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_card_stats.text = "Your Escape Master reward is saved for New Game+, Boss Rush & Endless Abyss!"
 
 			_add_slide_btn("Keep Exploring", _on_keep_exploring, true)
 			_add_slide_btn("New Game+", _on_ng_plus, false)

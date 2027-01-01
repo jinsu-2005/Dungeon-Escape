@@ -2,19 +2,46 @@
 .godot/
 .tmp/
 *.import.tmp
+*.translation
+export_credentials.cfg
 
-# Compiled release builds & binaries (too large for git)
+# Compiled release builds, packaging staging & installers (built in GitHub Actions)
 builds/
+dist/
+staging/
+release_files/
+*.exe
+*.apk
+*.aab
+*.msix
+*.dmg
+*.AppImage
+*.x86_64
+*.pck
 
-# Raw third-party download archives & scratch renders
+# Signing keys & certificates (NEVER commit secrets)
+*.keystore
+*.jks
+*.pfx
+*.cer
+*.p12
+*.mobileprovision
+
+# Raw third-party download archives, QA captures & scratch renders
 downloads/
 raw_assets/
-tools/renders/
+screenshots/
+tools/renders/qa_*.png
+assets/icons/app/_pack_tmp/
 
 # Project-local Node dependencies for Sculta CLI
 tools/sculta/node_modules/
 
-# OS metadata
+# OS & editor metadata
 .DS_Store
 Thumbs.db
 desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/

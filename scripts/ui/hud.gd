@@ -25,7 +25,11 @@ var _keys_row: HBoxContainer
 var _keys_label: Label
 var _lock_label: Label
 
+var _desktop_top_bar: HBoxContainer
+var _desktop_map_btn: Button
+var _desktop_gear_btn: Button
 var _desktop_quest_btn: Button
+var _desktop_pause_btn: Button
 var _desktop_quest_badge: PanelContainer
 var _desktop_quest_badge_lbl: Label
 
@@ -201,9 +205,9 @@ func _build_room_and_boss_header() -> void:
 	_room_banner_panel.name = "RoomBanner"
 	_room_banner_panel.anchor_left = 0.5
 	_room_banner_panel.anchor_right = 0.5
-	_room_banner_panel.offset_left = -200.0
+	_room_banner_panel.offset_left = -165.0
 	_room_banner_panel.offset_top = 14.0
-	_room_banner_panel.offset_right = 200.0
+	_room_banner_panel.offset_right = 165.0
 	_room_banner_panel.offset_bottom = 56.0
 	_room_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room_banner_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.06, 0.07, 0.12, 0.88), UITheme.COL_GOLD, 2, 8, 8))
@@ -247,9 +251,9 @@ func _build_room_and_boss_header() -> void:
 	_lock_label.anchor_left = 0.5
 	_lock_label.anchor_right = 0.5
 	_lock_label.offset_left = -150.0
-	_lock_label.offset_top = 132.0
+	_lock_label.offset_top = 142.0
 	_lock_label.offset_right = 150.0
-	_lock_label.offset_bottom = 156.0
+	_lock_label.offset_bottom = 166.0
 	_lock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lock_label.add_theme_font_size_override("font_size", UITheme.fs(14))
 	_lock_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
@@ -326,43 +330,23 @@ func _build_minimap_and_goal() -> void:
 	guide_btn.pressed.connect(func() -> void: guide_clicked.emit())
 	_goal_panel.add_child(guide_btn)
 
-	# Desktop Quest Scroll Icon Button with pulsing Gold Claim Badge (Android has it in TouchControls top bar!)
-	_desktop_quest_btn = Button.new()
-	_desktop_quest_btn.name = "DesktopQuestBtn"
-	_desktop_quest_btn.anchor_left = 1.0
-	_desktop_quest_btn.anchor_right = 1.0
-	_desktop_quest_btn.offset_left = -268.0
-	_desktop_quest_btn.offset_top = 14.0
-	_desktop_quest_btn.offset_right = -212.0
-	_desktop_quest_btn.offset_bottom = 70.0
-	_desktop_quest_btn.focus_mode = Control.FOCUS_NONE
-	_desktop_quest_btn.tooltip_text = "Quests [J]"
-	_desktop_quest_btn.add_theme_stylebox_override("normal", UITheme.make_box(UITheme.COL_BG_DARK, UITheme.COL_GOLD, 2, 12, 4))
-	_desktop_quest_btn.add_theme_stylebox_override("hover", UITheme.make_box(Color(0.16, 0.18, 0.28, 0.96), Color.WHITE, 2, 12, 4))
-	_desktop_quest_btn.pressed.connect(func() -> void: quests_requested.emit())
-	root_ctrl.add_child(_desktop_quest_btn)
+	# Desktop Top Utility Bar matching Android (Map [M], Gear [I], Quests [J] w/ Badge, Pause [ESC])
+	_desktop_top_bar = HBoxContainer.new()
+	_desktop_top_bar.name = "DesktopUtilityBar"
+	_desktop_top_bar.anchor_left = 1.0
+	_desktop_top_bar.anchor_right = 1.0
+	_desktop_top_bar.offset_left = -438.0
+	_desktop_top_bar.offset_top = 14.0
+	_desktop_top_bar.offset_right = -212.0
+	_desktop_top_bar.offset_bottom = 66.0
+	_desktop_top_bar.alignment = BoxContainer.ALIGNMENT_END
+	_desktop_top_bar.add_theme_constant_override("separation", 6)
+	root_ctrl.add_child(_desktop_top_bar)
 
-	var q_ic := IconRegistry.make_icon_rect("hud_quest", Vector2(28, 28))
-	q_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	q_ic.offset_left = -14.0
-	q_ic.offset_top = -18.0
-	q_ic.offset_right = 14.0
-	q_ic.offset_bottom = 10.0
-	_desktop_quest_btn.add_child(q_ic)
-
-	var q_key := Label.new()
-	q_key.text = "[J]"
-	q_key.anchor_left = 0.0
-	q_key.anchor_right = 1.0
-	q_key.anchor_top = 1.0
-	q_key.anchor_bottom = 1.0
-	q_key.offset_top = -18.0
-	q_key.offset_bottom = -2.0
-	q_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	q_key.add_theme_font_size_override("font_size", 11)
-	q_key.add_theme_color_override("font_color", UITheme.COL_GOLD)
-	q_key.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_desktop_quest_btn.add_child(q_key)
+	_desktop_map_btn = _make_desktop_top_btn("DesktopMapBtn", "hud_map", "M", "Map [M]", func() -> void: map_requested.emit())
+	_desktop_gear_btn = _make_desktop_top_btn("DesktopGearBtn", "hud_gear", "I", "Gear [I]", func() -> void: touch_inventory_pressed.emit())
+	_desktop_quest_btn = _make_desktop_top_btn("DesktopQuestBtn", "hud_quest", "J", "Quests [J]", func() -> void: quests_requested.emit())
+	_desktop_pause_btn = _make_desktop_top_btn("DesktopPauseBtn", "hud_pause", "ESC", "Pause [ESC]", func() -> void: touch_pause_pressed.emit())
 
 	_desktop_quest_badge = PanelContainer.new()
 	_desktop_quest_badge.name = "DesktopQuestBadge"
@@ -386,6 +370,46 @@ func _build_minimap_and_goal() -> void:
 	_desktop_quest_badge_lbl.add_theme_color_override("font_color", Color(0.10, 0.06, 0.02))
 	_desktop_quest_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_desktop_quest_badge.add_child(_desktop_quest_badge_lbl)
+
+
+func _make_desktop_top_btn(btn_name: String, icon_id: String, key_txt: String, tip_txt: String, cb: Callable) -> Button:
+	var btn := Button.new()
+	btn.name = btn_name
+	btn.custom_minimum_size = Vector2(52, 52)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = tip_txt
+	btn.add_theme_stylebox_override("normal", UITheme.make_box(Color(0.08, 0.10, 0.16, 0.84), Color(0.95, 0.80, 0.42, 0.88), 2, 14, 4))
+	btn.add_theme_stylebox_override("hover", UITheme.make_box(Color(0.16, 0.18, 0.28, 0.96), Color.WHITE, 2, 14, 4))
+	btn.add_theme_stylebox_override("pressed", UITheme.make_box(Color(0.28, 0.22, 0.10, 0.95), Color.WHITE, 2, 14, 4))
+	btn.pressed.connect(cb)
+
+	var ic := IconRegistry.make_icon_rect(icon_id, Vector2(24, 24))
+	ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	ic.offset_left = -12.0
+	ic.offset_top = -18.0
+	ic.offset_right = 12.0
+	ic.offset_bottom = 6.0
+	btn.add_child(ic)
+
+	var key_lbl := Label.new()
+	key_lbl.name = "KeyBadge"
+	key_lbl.text = key_txt
+	key_lbl.anchor_left = 0.0
+	key_lbl.anchor_right = 1.0
+	key_lbl.anchor_top = 1.0
+	key_lbl.anchor_bottom = 1.0
+	key_lbl.offset_top = -18.0
+	key_lbl.offset_bottom = -2.0
+	key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key_lbl.add_theme_font_size_override("font_size", 11 if key_txt.length() <= 2 else 10)
+	key_lbl.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	key_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.06, 0.96))
+	key_lbl.add_theme_constant_override("outline_size", 3)
+	key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(key_lbl)
+
+	_desktop_top_bar.add_child(btn)
+	return btn
 
 
 func _build_skill_bar() -> void:
@@ -532,15 +556,20 @@ func _refresh_platform_layout() -> void:
 		_boss_name_label.add_theme_font_size_override("font_size", UITheme.fs(16))
 	if _skill_bar:
 		_skill_bar.visible = not is_and
+	if _desktop_top_bar:
+		_desktop_top_bar.visible = not is_and
+		_desktop_top_bar.offset_right = -212.0 if is_campaign else -16.0
+		_desktop_top_bar.offset_left = -438.0 if is_campaign else -242.0
+	if _desktop_map_btn:
+		_desktop_map_btn.visible = is_campaign
 	if _desktop_quest_btn:
-		_desktop_quest_btn.visible = (not is_and) and is_campaign
+		_desktop_quest_btn.visible = is_campaign
 	if _controls_hint:
 		_controls_hint.visible = not is_and
 		if not is_and:
-			_controls_hint.text = "WASD Move  •  Click Attack  •  [%s] Use  •  [%s] Block  •  [%s] Roll  •  [%s] Heal  •  [M] Map  •  [I] Gear  •  [J] Quests  •  [Esc] Pause" % [
+			_controls_hint.text = "WASD Move  •  Click Attack  •  [%s] Use  •  [%s] Block  •  [%s] Heal  •  [M] Map  •  [I] Gear  •  [J] Quests  •  [ESC] Pause" % [
 				SaveManager.get_action_glyph("interact"),
 				SaveManager.get_action_glyph("block"),
-				SaveManager.get_action_glyph("dodge"),
 				SaveManager.get_action_glyph("use_potion"),
 			]
 	if _minimap_panel:
@@ -573,8 +602,8 @@ func _refresh_platform_layout() -> void:
 		_notice_panel.offset_top = 114.0 if is_and else 64.0
 		_notice_panel.offset_bottom = 152.0 if is_and else 100.0
 	if _boss_panel:
-		_boss_panel.offset_top = 70.0 if is_and else 18.0
-		_boss_panel.offset_bottom = 132.0 if is_and else 80.0
+		_boss_panel.offset_top = 72.0
+		_boss_panel.offset_bottom = 134.0
 	if touch_controls:
 		touch_controls._refresh_visibility()
 	_refresh_goal()

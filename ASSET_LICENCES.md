@@ -1,30 +1,51 @@
-# Dungeon Escape — Asset Licences & Attribution Ledger
+# Dungeon Mode: The Escape — Asset Ownership, Licences & Attribution Ledger
 
-All third-party assets integrated into **Dungeon Escape** are verified prior to download and inclusion. Only assets with explicit, unambiguous licenses permitting personal and commercial game release (preferring **CC0 1.0 Universal Public Domain**) are included in the runtime build. Source assets are not redistributed standalone.
+**Dungeon Mode: The Escape** (Developer: **Jinsu J**) is built primarily from **original project-authored assets**—gameplay code, 23 custom procedural 3D models created with Sculta, original procedural stone PBR textures, 33 custom SVG UI icons, custom multi-platform app icons, 11 custom dual-renderer shaders, scenes, and runtime material/color modifications. A small curated subset of **CC0 1.0 Universal (Public Domain)** third-party assets is used strictly for base character rigs, modular stone geometry, select props, and audio.
 
-## License Verification Policy
-1. Verify explicit license text (`LICENSE.txt`, repository metadata, or official asset page license badge) before integration.
-2. Record original creator, source URL, license identifier, commercial-use status, and attribution notes.
-3. Credit creators respectfully in both this file and the in-game Credits menu, even when CC0 legally waives attribution requirements.
+---
 
-## Verified Third-Party Assets
+## 1. Original Project Content (Solely Authored for Dungeon Mode: The Escape)
 
-| Asset / Pack | Creator | Source URL | Licence | Commercial Use | Attribution Required | Verification Notes |
-|---|---|---|---|---|---|---|
-| KayKit: Adventurers Character Pack 1.0 | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified `LICENSE.txt` directly in official GitHub repo |
-| KayKit: Skeletons Character Pack 1.0 | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified `LICENSE.txt` directly in official GitHub repo |
-| KayKit: Dungeon Remastered 1.0 | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified `LICENSE.txt` directly in official GitHub repo |
-| KayKit: Halloween Bits 1.0 | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0 | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Official KayKit CC0 repo (verify `LICENSE.txt` on download) |
-| Poly Haven Stone PBR Textures (`medieval_blocks_03`, `castle_wall_slates`, `cobblestone_floor_04`) | Poly Haven (`polyhaven.com`) | https://polyhaven.com/textures | CC0 1.0 Universal | Permitted | No (credited voluntarily) | All Poly Haven assets are CC0 1.0 |
-| 50 RPG Sound Effects (`RPGsounds_Kenney.zip`) | Kenney (`kenney.nl`) | https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| RPG Sound Pack (`rpg_sound_pack.zip`) | Artisticdude / OGA | https://opengameart.org/content/rpg-sound-pack | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| Swishes Sound Pack (`swishes.zip`) | qubodup | https://opengameart.org/content/swishes-sound-pack | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| Monster Sound Pack (`monster-sounds-volume-2.zip`) | OGA CC0 contributor | https://opengameart.org/content/monster-sound-pack-volume-1 | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| 51 UI Sound Effects (`UI_SFX_Set.zip`) | Kenney / OGA | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| Dungeon Ambience (`dungeon002.ogg`) | OGA CC0 contributor | https://opengameart.org/content/dungeon-ambience | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| Dark Cavern Ambient (`dark_cavern_ambient_001.ogg`) | OGA CC0 contributor | https://opengameart.org/content/dark-cavern-ambient | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| The Darkest Dungeon (`Darkest Dungeon (Version 2).mp3`) | OGA CC0 contributor | https://opengameart.org/content/the-darkest-dungeon | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
-| Epic Boss Battle (`Juhani Junkala - Epic Boss Battle`) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/boss-battle-music | CC0 1.0 Universal | Permitted | No (credited voluntarily) | Verified CC0 license badge on OGA |
+| Category | Count | Location | Description |
+|---|---|---|---|
+| **GDScript Codebase** | 79 scripts + 3 test suites | `scripts/`, `tests/` | Core architecture, player controller, combat/combo system, 21 enemy & boss AI scripts, 23 dungeon/trap/NPC scripts, progression, quests, save system, Boss Rush & Endless Abyss modes, Story flashback overlay, Finale surprise, and UI/HUD scripts. |
+| **Sculta 3D Models** | 23 `.glb` models (+ 23 `.sculta` source scripts) | `assets/models/sculta/`, `tools/sculta_scripts/` | Original procedural watertight 3D models compiled with **Sculta 0.6.0**: `astral_greatspear`, `champion_brazier`, `crushing_piston_trap`, `dungeon_slime`, `escape_portal`, `fire_brazier`, `flame_jet_pillar`, `forge_golem_core`, `frost_crown_scepter`, `glacial_obelisk`, `necrolord_staff`, `pendulum_scythe_trap`, `plague_cauldron`, `pressure_plate`, `runic_lever`, `seraph_wings`, `spectral_familiar`, `spike_trap`, `upgrade_shrine`, `void_prism_laser`, `warden_crown`, `warden_greathammer`, `waystone_teleporter`. |
+| **Original Stone PBR Textures** | 1 full PBR set (3 maps) | `assets/textures/pbr/` | Seamless 1024×1024 carved stone-slate albedo, tangent-space normal, and roughness maps (`original_stone_diff.png`, `original_stone_nor.png`, `original_stone_rough.png`) procedurally generated by `tools/generate_stone_pbr.gd`. |
+| **Custom Dual-Renderer Shaders** | 11 `.gdshader` files | `assets/shaders/` | `arcane_rune_glow`, `astral_starfield`, `dissolve_death`, `forge_slag_conveyor`, `glacial_ice`, `lava_molten`, `portal_vortex`, `screen_fx`, `status_aura`, `toxic_mire`, `weapon_trail_ribbon`. |
+| **Custom UI Icons & Multi-Platform App Icons** | 33 UI `.svg` icons + full app icon suite | `assets/icons/`, `assets/icons/app/`, `packaging/` | Original vector HUD/action/skill/equipment icons (`tools/generate_svg_icons.py`), custom Dungeon Mode: The Escape master artwork, Windows `.ico`, macOS `.icns`, Linux PNGs, Android adaptive foreground/background/monochrome icons, Boot Splash, and Microsoft Store MSIX visual assets. |
+| **Runtime Modifications, Recoloring & Material Overrides** | Applied in code | `scripts/enemies/enemy_base.gd`, `scripts/dungeon/dungeon_world.gd`, `scripts/player/player_controller.gd`, `scripts/ui/icon_registry.gd` | Original recoloring, biome tinting (Boss, Ice, Foundry, Mire, Astral), metallic/roughness/emissive weapon rarity tints (Rare, Epic, Legendary), enemy part/eye/cape overrides, dissolve death transitions, and rarity icon background tinting. *(Underlying CC0 base meshes remain CC0 1.0.)* |
+| **Scenes, Packaging & CI/CD Tooling** | 4 scenes + CI/packaging scripts | `scenes/`, `packaging/`, `.github/workflows/release.yml`, `tools/` | `main_menu.tscn`, `game_world.tscn`, `boss_rush.tscn`, `endless_abyss.tscn`, Inno Setup installer, MSIX manifest, version sync, and multi-platform GitHub Actions release pipeline. |
 
-## Original Project-Generated Assets
-- All GDScript code (74 gameplay scripts + 3 test suites), Godot scenes/resources, 11 custom dual-renderer `.gdshader` shaders, UI layouts, and 23 **Sculta 0.6.0** procedural 3D models (`assets/models/sculta/*.glb`) are original assets authored for **Dungeon Escape** strictly inside `d:\dungeon game`.
+---
+
+## 2. Third-Party Open-Source / CC0 Assets Actually Used in the Game
+
+Every third-party asset actively referenced by the game is verified under **CC0 1.0 Universal (Public Domain)**, permitting personal and commercial use with no mandatory attribution.
+
+### 3D Models
+
+| Pack | Creator | Source URL | Licence | Actually Used in Game |
+|---|---|---|---|---|
+| **KayKit: Adventurers 1.0** | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | CC0 1.0 | **5 characters:** `Barbarian.glb`, `Knight.glb`, `Mage.glb`, `Rogue.glb`, `Rogue_Hooded.glb` · **12 weapons/items:** `axe_1handed.gltf`, `axe_2handed.gltf`, `crossbow_2handed.gltf`, `dagger.gltf`, `quiver.gltf`, `shield_round_barbarian.gltf`, `shield_spikes_color.gltf`, `smokebomb.gltf`, `spellbook_closed.gltf`, `staff.gltf`, `sword_1handed.gltf`, `wand.gltf` |
+| **KayKit: Skeletons 1.0** | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 | CC0 1.0 | **4 characters:** `Skeleton_Mage.glb`, `Skeleton_Minion.glb`, `Skeleton_Rogue.glb`, `Skeleton_Warrior.glb` · **2 weapons:** `Skeleton_Crossbow.gltf`, `Skeleton_Staff.gltf` |
+| **KayKit: Dungeon Remastered 1.0** | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | CC0 1.0 | **16 architecture/banner pieces:** `banner_patternA_blue.glb`, `banner_patternA_red.glb`, `banner_patternA_yellow.glb`, `banner_patternB_red.glb`, `floor_dirt_large.glb`, `floor_tile_extralarge_grates.glb`, `floor_tile_large.glb`, `floor_tile_large_rocks.glb`, `floor_wood_large.glb`, `pillar.glb`, `pillar_decorated.glb`, `rubble_large.glb`, `wall.glb`, `wall_arched.glb`, `wall_cracked.glb`, `wall_doorway.glb` · **18 props:** `barrel_large.glb`, `bottle_A_brown.glb`, `bottle_B_brown.glb`, `bottle_C_green.glb`, `box_large.glb`, `chest.glb`, `chest_gold.glb`, `coin_stack_large.glb`, `coin_stack_small.glb`, `crates_stacked.glb`, `keg_decorated.glb`, `key.glb`, `shelf_large.glb`, `shelf_small.glb`, `shelf_small_candles.glb`, `table_long.glb`, `table_long_decorated_A.glb`, `torch_mounted.glb` |
+| **KayKit: Halloween Bits 1.0** | Kay Lousberg (`www.kaylousberg.com`) | https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0 | CC0 1.0 | **16 props:** `bench_decorated.gltf`, `bone_A.gltf`, `candle_triple.gltf`, `coffin.gltf`, `coffin_decorated.gltf`, `crypt.gltf`, `fence_gate.gltf`, `gravestone.gltf`, `lantern_hanging.gltf`, `plaque_candles.gltf`, `post_skull.gltf`, `ribcage.gltf`, `shrine_candles.gltf`, `skull.gltf`, `tree_dead_large_decorated.gltf`, `tree_dead_medium.gltf` |
+
+### Audio (SFX, Ambience & Music)
+
+| Pack / Track | Creator | Source URL | Licence | Actually Used in Game |
+|---|---|---|---|---|
+| **50 RPG Sound Effects & 51 UI Sound Effects** | Kenney (`kenney.nl`) | https://opengameart.org/content/50-rpg-sound-effects · https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 1.0 | Curated subset inside the **35 SFX files** in `assets/audio/sfx/` |
+| **RPG Sound Pack** | Artisticdude / OGA | https://opengameart.org/content/rpg-sound-pack | CC0 1.0 | Curated subset inside `assets/audio/sfx/` |
+| **Swishes Sound Pack** | qubodup | https://opengameart.org/content/swishes-sound-pack | CC0 1.0 | Curated subset inside `assets/audio/sfx/` |
+| **Monster Sound Pack** | OGA CC0 contributor | https://opengameart.org/content/monster-sound-pack-volume-1 | CC0 1.0 | Curated subset inside `assets/audio/sfx/` |
+| **Dungeon Ambience** | OGA CC0 contributor | https://opengameart.org/content/dungeon-ambience | CC0 1.0 | `assets/audio/ambience/dungeon_ambience.ogg` |
+| **Dark Cavern Ambient** | OGA CC0 contributor | https://opengameart.org/content/dark-cavern-ambient | CC0 1.0 | `assets/audio/ambience/dark_cavern_ambient.ogg` |
+| **The Darkest Dungeon** | OGA CC0 contributor | https://opengameart.org/content/the-darkest-dungeon | CC0 1.0 | `assets/audio/music/dungeon_explore.mp3` |
+| **Combat Theme A** | OGA CC0 contributor | OpenGameArt (CC0) | CC0 1.0 | `assets/audio/music/combat_theme.mp3` |
+| **Epic Boss Battle** | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/boss-battle-music | CC0 1.0 | `assets/audio/music/boss_battle.mp3` |
+
+---
+
+## 3. Engine License Notice (Required for Binary Distribution)
+- **Godot Engine 4.8 (MIT License):** Included in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) and bundled with every automated release package.

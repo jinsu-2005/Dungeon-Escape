@@ -6,6 +6,7 @@ var _orbit_cam: Camera3D
 var _orbit_angle: float = 0.0
 var _settings_overlay: MenusOverlay
 var _credits_panel: PanelContainer
+var _story_overlay: StoryOverlay
 var _menu_buttons_box: VBoxContainer
 
 
@@ -164,17 +165,25 @@ func _build_ui() -> void:
 	margin.add_child(vb)
 
 	var title := Label.new()
-	title.text = "DUNGEON ESCAPE"
+	title.text = "DUNGEON MODE"
 	title.add_theme_font_size_override("font_size", 36 if not is_and else 34)
 	title.add_theme_color_override("font_color", UITheme.COL_GOLD)
 	title.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.06, 0.96))
 	title.add_theme_constant_override("outline_size", 6)
 	vb.add_child(title)
 
+	var subtitle_title := Label.new()
+	subtitle_title.text = "THE ESCAPE"
+	subtitle_title.add_theme_font_size_override("font_size", 20 if not is_and else 19)
+	subtitle_title.add_theme_color_override("font_color", UITheme.COL_ARCANE)
+	subtitle_title.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.06, 0.96))
+	subtitle_title.add_theme_constant_override("outline_size", 4)
+	vb.add_child(subtitle_title)
+
 	var subtitle := Label.new()
-	var edition := "Android Edition" if is_and else "Windows Edition"
+	var edition := "Android Edition" if is_and else "Desktop Edition"
 	subtitle.text = "Vaults of the Obsidian Warden  •  %s" % edition
-	subtitle.add_theme_font_size_override("font_size", UITheme.fs(14))
+	subtitle.add_theme_font_size_override("font_size", UITheme.fs(13))
 	subtitle.add_theme_color_override("font_color", UITheme.COL_TEXT_SUB)
 	vb.add_child(subtitle)
 
@@ -233,6 +242,10 @@ func _build_ui() -> void:
 	var new_btn := _make_menu_btn("Play Campaign")
 	new_btn.pressed.connect(_on_new_game_pressed)
 
+	var story_btn := _make_menu_btn("Story")
+	story_btn.name = "StoryBtn"
+	story_btn.pressed.connect(_on_story_pressed)
+
 	var abyss_btn := _make_menu_btn("Endless Abyss" + abyss_best)
 	abyss_btn.pressed.connect(_on_endless_abyss_pressed)
 
@@ -253,7 +266,7 @@ func _build_ui() -> void:
 		exit_btn.pressed.connect(func() -> void: get_tree().quit())
 
 	var ver := Label.new()
-	ver.text = "v4.2.0  •  7 Acts  •  52 Rooms  •  6 Bosses"
+	ver.text = "v1.0.0  •  7 Acts  •  52 Rooms  •  6 Bosses"
 	ver.add_theme_font_size_override("font_size", 12)
 	ver.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
 	vb.add_child(ver)
@@ -266,37 +279,47 @@ func _build_ui() -> void:
 	_settings_overlay = MenusOverlay.new()
 	add_child(_settings_overlay)
 
+	_story_overlay = StoryOverlay.new()
+	_story_overlay.closed.connect(func() -> void:
+		if has_save:
+			cont_btn.grab_focus()
+		else:
+			new_btn.grab_focus()
+	)
+	_story_overlay.play_requested.connect(func() -> void:
+		if has_save:
+			_on_continue_pressed()
+		else:
+			_on_new_game_pressed()
+	)
+	add_child(_story_overlay)
+
 	_credits_panel = PanelContainer.new()
 	_credits_panel.anchor_left = 0.5
 	_credits_panel.anchor_top = 0.5
 	_credits_panel.anchor_right = 0.5
 	_credits_panel.anchor_bottom = 0.5
-	_credits_panel.offset_left = -310.0
-	_credits_panel.offset_top = -225.0
-	_credits_panel.offset_right = 310.0
-	_credits_panel.offset_bottom = 225.0
+	_credits_panel.offset_left = -260.0
+	_credits_panel.offset_top = -135.0
+	_credits_panel.offset_right = 260.0
+	_credits_panel.offset_bottom = 135.0
 	_credits_panel.visible = false
 	_credits_panel.add_theme_stylebox_override("panel", UITheme.make_box(UITheme.COL_PANEL, UITheme.COL_GOLD, 2, 12, 20))
 	add_child(_credits_panel)
 
 	var cvb := VBoxContainer.new()
-	cvb.add_theme_constant_override("separation", 10)
+	cvb.add_theme_constant_override("separation", 12)
 	_credits_panel.add_child(cvb)
 	cvb.add_child(UITheme.make_gradient_header("CREDITS", Color(0.16, 0.18, 0.30, 0.96), Color(0.09, 0.11, 0.18, 0.96), UITheme.COL_GOLD))
 
 	var cbody := Label.new()
+	cbody.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cbody.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cbody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cbody.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cbody.add_theme_font_size_override("font_size", UITheme.fs(14))
-	cbody.text = (
-		"Game Developer: Jinsu J\n"
-		+ "Built with Godot Engine 4.8 & Sculta 3D.\n\n"
-		+ "Free CC0 Assets:\n"
-		+ "• Characters & Dungeon Kit — KayKit (Kay Lousberg)\n"
-		+ "• Stone Textures — Poly Haven\n"
-		+ "• Sound Effects — Kenney, Artisticdude, qubodup & LFA\n"
-		+ "• Boss & Dungeon Music — Juhani Junkala & OpenGameArt CC0"
-	)
+	cbody.add_theme_font_size_override("font_size", UITheme.fs(18))
+	cbody.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	cbody.text = "Dungeon Mode: The Escape\n\nDeveloper: Jinsu J"
 	cvb.add_child(cbody)
 
 	var cclose := Button.new()
@@ -314,7 +337,7 @@ func _make_menu_btn(label_txt: String, is_disabled: bool = false) -> Button:
 	var is_and := SaveManager.is_android_platform()
 	var b := Button.new()
 	b.text = label_txt
-	b.custom_minimum_size = Vector2(360, 44 if is_and else 38)
+	b.custom_minimum_size = Vector2(360, 40 if is_and else 34)
 	b.disabled = is_disabled
 	b.add_theme_font_size_override("font_size", UITheme.fs(15))
 	_menu_buttons_box.add_child(b)
@@ -382,9 +405,17 @@ func _on_ng_plus_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	_credits_panel.visible = false
+	_story_overlay.visible = false
 	_settings_overlay.open_settings(false)
+
+
+func _on_story_pressed() -> void:
+	AudioManager.play_ui("ui_click")
+	_credits_panel.visible = false
+	_story_overlay.open_story()
 
 
 func _on_credits_pressed() -> void:
 	AudioManager.play_ui("ui_click")
+	_story_overlay.visible = false
 	_credits_panel.visible = true

@@ -238,9 +238,9 @@ func open_victory() -> void:
 	else:
 		var bosses_slain := GameManager.get_sub_bosses_defeated_count() + int(GameManager.boss_defeated_flag)
 		if _victory_title_lbl:
-			_victory_title_lbl.text = "DUNGEON ESCAPED!"
+			_victory_title_lbl.text = "THE ESCAPE COMPLETE!"
 		if _victory_desc_lbl:
-			_victory_desc_lbl.text = "Woohoo! You beat the dungeon and escaped into the sun!%s" % hell_line
+			_victory_desc_lbl.text = "Woohoo! You conquered Dungeon Mode: The Escape and stepped into the sun!%s" % hell_line
 		_victory_stats_label.text = (
 			"Time: %02d:%02d   •   Difficulty: %s\n"
 			+ "Bosses Beaten: %d / 6   •   Rooms Found: %d / %d\n"

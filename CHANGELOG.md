@@ -1,4 +1,25 @@
-# Dungeon Escape — Changelog
+# Dungeon Mode: The Escape — Changelog
+
+## [1.0.0] — Public Release Rebrand, Original Stone PBR, Multi-Platform Icons, Story Flashback, Finale Surprise & Automated CI Releases
+### Rebranding, Story & Finale Surprise
+- **New Title:** Rebranded to **Dungeon Mode: The Escape** across Desktop, macOS, Linux, and in-app UI, with the compact launcher name **Dungeon Mode** on Android home screens (`com.jinsuj.dungeonmode`, Android `versionCode 10`).
+- **Pre-Play Story Flashback (`StoryOverlay`, `MainMenu`):** Added a **Story** button on the Main Menu opening a 4-slide dramatic flashback modal before entering the dungeon.
+- **Finale Surprise (`EndingSequence`):** Added a post-victory surprise reveal granting a secret reward gift from Developer Jinsu J (`+500 Gold`, `+3 Health Potions`, full vitality restored, persisted to save) followed by a cliffhanger tease beyond the golden portal.
+- **Simplified In-Game Credits:** Updated the in-game Credits panel to display `Developer: Jinsu J`.
+
+### Desktop HUD Parity & Controls
+- **Desktop Top-Right Utility Bar (`GameHUD`):** Added the full 4-button top-right utility bar matching Android with key letter badges: **Map `[M]`**, **Gear `[I]`**, **Quests `[J]`** (with pulsing gold claim badge), and **Pause `[ESC]`**.
+- **Removed Desktop Shift Roll & Fixed `J` Key Conflict:** Removed `Left Shift` from the `dodge` input action (aligning Desktop with Android) and removed `J` from `attack_light` so `J` strictly opens Quests.
+
+### Original Assets, Multi-Platform Icons & GitHub Actions CI/CD
+- **Original Seamless Stone PBR Textures (`tools/generate_stone_pbr.gd`):** Replaced all external Poly Haven textures with original 1024×1024 procedural stone-slate albedo, normal, and roughness maps (`assets/textures/pbr/original_stone_*.png`).
+- **New Modern Vibrant App Icon Suite (`tools/build_platform_icons.gd`, `tools/pack_ico_icns.mjs`):**
+  - Replaced default Godot icon/splash takeover on Desktop with custom multi-resolution `app_icon.ico`, `app_icon.icns`, `app_icon_512.png`, and custom `boot_splash.png`.
+  - Fixed Android icon over-expansion with properly framed 66% safe-zone adaptive foreground, full-bleed stone background, Android 13+ monochrome icon, and padded legacy 192×192 icon.
+  - Added full Microsoft Store / MSIX visual asset matrix and Linux desktop icon set.
+- **Automated Multi-Platform Releases (`.github/workflows/release.yml`):** Added GitHub Actions CI/CD building and publishing 7 release packages automatically on version tags (`v*.*.*`): Windows Installer (Inno Setup), Windows Portable ZIP, Microsoft Store MSIX, Android Universal APK, Android ARM64-v8a APK, macOS Universal DMG, and Linux x86_64 `.tar.gz`, plus `SHA256SUMS.txt`.
+
+---
 
 ## [4.2.0] — Multi-Tone Monsters, Empty Looted Gold Chests, Aegis Shield Dome, Near-Object Prompt, Zoomable Radar Map & Mobile Size Settings
 ### Critical Bugfixes & Visual Polish

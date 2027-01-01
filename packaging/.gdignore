@@ -1,0 +1,1 @@
+# Prevent Godot from importing or bundling packaging-only assets into the game .pck

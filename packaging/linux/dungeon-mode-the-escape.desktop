@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Dungeon Mode: The Escape
+Comment=A 3D Fantasy Action-Adventure Dungeon Escape Game by Jinsu J
+Exec=Dungeon-Mode-The-Escape.x86_64
+Icon=dungeon-mode-the-escape
+Categories=Game;ActionGame;AdventureGame;
+Terminal=false
+StartupWMClass=Dungeon Mode: The Escape

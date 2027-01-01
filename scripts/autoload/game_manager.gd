@@ -128,7 +128,7 @@ var _hitstop_prev_scale: float = 1.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	print("[DungeonEscape] v%s initialized (Godot %s | renderer=%s)" % [
+	print("[DungeonMode] v%s initialized (Godot %s | renderer=%s)" % [
 		ProjectSettings.get_setting("application/config/version", "2.0.0"),
 		Engine.get_version_info().get("string", "4.8"),
 		RenderingServer.get_current_rendering_method(),

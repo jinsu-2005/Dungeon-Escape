@@ -283,11 +283,11 @@ func _build_dungeon_geometry() -> void:
 	arch_root.add_child(solid_walls_body)
 
 	var pbr_boss_mat := StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/pbr/castle_slates_diff.jpg"):
-		pbr_boss_mat.albedo_texture = load("res://assets/textures/pbr/castle_slates_diff.jpg") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/pbr/original_stone_diff.png"):
+		pbr_boss_mat.albedo_texture = load("res://assets/textures/pbr/original_stone_diff.png") as Texture2D
 		pbr_boss_mat.normal_enabled = true
-		pbr_boss_mat.normal_texture = load("res://assets/textures/pbr/castle_slates_nor.jpg") as Texture2D
-		pbr_boss_mat.roughness_texture = load("res://assets/textures/pbr/castle_slates_rough.jpg") as Texture2D
+		pbr_boss_mat.normal_texture = load("res://assets/textures/pbr/original_stone_nor.png") as Texture2D
+		pbr_boss_mat.roughness_texture = load("res://assets/textures/pbr/original_stone_rough.png") as Texture2D
 		pbr_boss_mat.uv1_triplanar = true
 		pbr_boss_mat.uv1_world_triplanar = true
 		pbr_boss_mat.uv1_scale = Vector3(0.32, 0.32, 0.32)
@@ -297,9 +297,9 @@ func _build_dungeon_geometry() -> void:
 	pbr_ice_mat.albedo_color = Color(0.56, 0.80, 0.96)
 	pbr_ice_mat.metallic = 0.20
 	pbr_ice_mat.roughness = 0.16
-	if ResourceLoader.exists("res://assets/textures/pbr/castle_slates_nor.jpg"):
+	if ResourceLoader.exists("res://assets/textures/pbr/original_stone_nor.png"):
 		pbr_ice_mat.normal_enabled = true
-		pbr_ice_mat.normal_texture = load("res://assets/textures/pbr/castle_slates_nor.jpg") as Texture2D
+		pbr_ice_mat.normal_texture = load("res://assets/textures/pbr/original_stone_nor.png") as Texture2D
 		pbr_ice_mat.uv1_triplanar = true
 		pbr_ice_mat.uv1_world_triplanar = true
 		pbr_ice_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
@@ -308,8 +308,8 @@ func _build_dungeon_geometry() -> void:
 	pbr_foundry_mat.albedo_color = Color(0.28, 0.23, 0.24)
 	pbr_foundry_mat.metallic = 0.65
 	pbr_foundry_mat.roughness = 0.42
-	if ResourceLoader.exists("res://assets/textures/pbr/castle_slates_diff.jpg"):
-		pbr_foundry_mat.albedo_texture = load("res://assets/textures/pbr/castle_slates_diff.jpg") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/pbr/original_stone_diff.png"):
+		pbr_foundry_mat.albedo_texture = load("res://assets/textures/pbr/original_stone_diff.png") as Texture2D
 		pbr_foundry_mat.uv1_triplanar = true
 		pbr_foundry_mat.uv1_world_triplanar = true
 		pbr_foundry_mat.uv1_scale = Vector3(0.34, 0.34, 0.34)
@@ -318,9 +318,9 @@ func _build_dungeon_geometry() -> void:
 	pbr_mire_mat.albedo_color = Color(0.20, 0.34, 0.22)
 	pbr_mire_mat.metallic = 0.12
 	pbr_mire_mat.roughness = 0.36
-	if ResourceLoader.exists("res://assets/textures/pbr/castle_slates_nor.jpg"):
+	if ResourceLoader.exists("res://assets/textures/pbr/original_stone_nor.png"):
 		pbr_mire_mat.normal_enabled = true
-		pbr_mire_mat.normal_texture = load("res://assets/textures/pbr/castle_slates_nor.jpg") as Texture2D
+		pbr_mire_mat.normal_texture = load("res://assets/textures/pbr/original_stone_nor.png") as Texture2D
 		pbr_mire_mat.uv1_triplanar = true
 		pbr_mire_mat.uv1_world_triplanar = true
 		pbr_mire_mat.uv1_scale = Vector3(0.34, 0.34, 0.34)

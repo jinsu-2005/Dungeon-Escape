@@ -307,10 +307,44 @@ func _test_live_world_culling_lazy_enemies_chests_and_gate() -> void:
 	GameManager.notify_sub_boss_defeated()
 	assert_true(final_door.is_open and not final_door.locked_by_mechanism, "Final Boss Gate automatically unseals at 5 / 5 Sub-Bosses!")
 
-	# 4. Verify v4.2 Bugfixes: Shield/Sword Separation, 3D Aegis Dome, Android Size Sliders, Zoomable Map!
+	# 4. Verify v1.0.0 / v4.2 Features: Desktop Utility Bar, No Shift Roll, Story Flashback, Original Stone PBR, Aegis Dome!
 	var lore_books := world.find_children("*", "LoreTomePedestal", true, false)
 	assert_eq(lore_books.size(), 0, "All 20 leftover Lore Book pedestals removed")
-	assert_true(session.hud.root_ctrl.find_child("DesktopQuestBtn", true, false) != null, "Desktop HUD has Quest Scroll Icon button")
+	assert_true(session.hud.root_ctrl.find_child("DesktopMapBtn", true, false) != null, "Desktop HUD has Map [M] button")
+	assert_true(session.hud.root_ctrl.find_child("DesktopGearBtn", true, false) != null, "Desktop HUD has Gear [I] button")
+	assert_true(session.hud.root_ctrl.find_child("DesktopQuestBtn", true, false) != null, "Desktop HUD has Quest [J] button")
+	assert_true(session.hud.root_ctrl.find_child("DesktopPauseBtn", true, false) != null, "Desktop HUD has Pause [ESC] button")
+	var has_shift_dodge := false
+	for ev: InputEvent in InputMap.action_get_events("dodge"):
+		if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == KEY_SHIFT or (ev as InputEventKey).keycode == KEY_SHIFT):
+			has_shift_dodge = true
+	assert_true(not has_shift_dodge, "Desktop Shift key roll binding removed from dodge action")
+	var has_j_attack := false
+	for ev: InputEvent in InputMap.action_get_events("attack_light"):
+		if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == KEY_J or (ev as InputEventKey).keycode == KEY_J):
+			has_j_attack = true
+	assert_true(not has_j_attack, "J key conflict removed from attack_light (dedicated to Quests)")
+	assert_true(ResourceLoader.exists("res://assets/textures/pbr/original_stone_diff.png"), "Original procedural stone PBR diffuse texture exists")
+	assert_true(not ResourceLoader.exists("res://assets/textures/pbr/castle_slates_diff.jpg"), "Poly Haven castle_slates removed cleanly")
+	assert_true(ResourceLoader.exists("res://assets/icons/app/app_icon_512.png"), "New app icon PNG exists")
+	assert_true(ResourceLoader.exists("res://assets/icons/app/android_foreground_432.png"), "Android safe-zone adaptive foreground icon exists")
+	assert_true(ResourceLoader.exists("res://assets/icons/app/boot_splash.png"), "Custom boot splash image exists")
+
+	# Verify StoryOverlay 4-slide flashback
+	var story := StoryOverlay.new()
+	session.add_child(story)
+	story.open_story()
+	assert_true(story.visible and story._title_lbl.text.contains("TRAPPED"), "StoryOverlay opens on Slide 1 (Trapped)")
+	story._show_slide(3)
+	assert_true(story._play_btn.visible and not story._next_btn.visible, "StoryOverlay final slide shows Start Escape button")
+	story.queue_free()
+
+	# Verify EndingSequence Finale Surprise (Secret Developer Gift + Cliffhanger)
+	var gold_before := GameManager.gold
+	session.ending_seq.show_epilogue_card_immediately(2)
+	assert_true(GameManager.gold == gold_before + 500, "Finale Surprise grants +500 Bonus Gold reward")
+	assert_true(session.ending_seq._card_body.text.contains("JINSU J") and session.ending_seq._card_body.text.contains("horizon"), "Finale Surprise includes Developer gift & cliffhanger tease")
+	session.ending_seq._on_keep_exploring()
 	var goal_card := session.hud.root_ctrl.find_child("GoalCard", true, false) as Control
 	assert_true(goal_card != null and not goal_card.visible, "Noisy right-side GoalCard permanently hidden in v4.2")
 	assert_true(session.hud.root_ctrl.find_child("ToastFeed", true, false) == null, "Left-side ToastFeed wall removed in v4.2")
