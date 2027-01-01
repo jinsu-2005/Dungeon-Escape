@@ -169,12 +169,13 @@ func _apply_graphics_settings() -> void:
 	var is_fwd_plus: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
 	if _moon_light:
 		_moon_light.shadow_enabled = q >= 1
-	env.glow_enabled = q >= 1
 	if is_fwd_plus:
+		env.glow_enabled = q >= 1
 		env.ssao_enabled = q >= 2
-		env.ssil_enabled = q >= 3
-		env.volumetric_fog_enabled = q >= 2
+		env.ssil_enabled = false
+		env.volumetric_fog_enabled = q >= 3
 	else:
+		env.glow_enabled = false
 		env.ssao_enabled = false
 		env.ssil_enabled = false
 		env.volumetric_fog_enabled = false

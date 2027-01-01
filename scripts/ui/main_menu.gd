@@ -287,18 +287,32 @@ func _make_menu_btn(label_txt: String, is_disabled: bool = false) -> Button:
 	return b
 
 
+func _transition_to_scene(scene_path: String, heading: String = "ENTERING THE DUNGEON") -> void:
+	if DisplayServer.get_name() == "headless":
+		get_tree().change_scene_to_file(scene_path)
+		return
+	var loader := LoadingOverlay.new()
+	add_child(loader)
+	loader.set_heading(heading)
+	loader.set_progress(32.0, "Loading chambers & gear...")
+	await get_tree().process_frame
+	loader.set_progress(74.0, "Awakening shrines...")
+	await get_tree().process_frame
+	get_tree().change_scene_to_file(scene_path)
+
+
 func _on_new_game_pressed() -> void:
 	AudioManager.play_ui("ui_confirm")
 	GameManager.reset_new_game(-1, "campaign")
 	SaveManager.save_game()
-	get_tree().change_scene_to_file("res://scenes/game_world.tscn")
+	_transition_to_scene("res://scenes/game_world.tscn", "ENTERING THE DUNGEON")
 
 
 func _on_continue_pressed() -> void:
 	AudioManager.play_ui("ui_confirm")
 	if SaveManager.load_game():
 		GameManager.pending_load_from_save = true
-		get_tree().change_scene_to_file("res://scenes/game_world.tscn")
+		_transition_to_scene("res://scenes/game_world.tscn", "CONTINUING JOURNEY")
 	else:
 		_on_new_game_pressed()
 
@@ -311,7 +325,7 @@ func _on_endless_abyss_pressed() -> void:
 		GameManager.reset_new_game(-1, "endless_abyss")
 	GameManager.game_mode = "endless_abyss"
 	GameManager.abyss_current_floor = 1
-	get_tree().change_scene_to_file("res://scenes/endless_abyss.tscn")
+	_transition_to_scene("res://scenes/endless_abyss.tscn", "DESCENDING INTO ABYSS")
 
 
 func _on_boss_rush_pressed() -> void:
@@ -321,7 +335,7 @@ func _on_boss_rush_pressed() -> void:
 	else:
 		GameManager.reset_new_game(-1, "boss_rush")
 	GameManager.game_mode = "boss_rush"
-	get_tree().change_scene_to_file("res://scenes/boss_rush.tscn")
+	_transition_to_scene("res://scenes/boss_rush.tscn", "ENTERING BOSS RUSH")
 
 
 func _on_ng_plus_pressed() -> void:
@@ -329,7 +343,7 @@ func _on_ng_plus_pressed() -> void:
 	if SaveManager.load_game():
 		GameManager.start_new_game_plus()
 		SaveManager.save_game()
-		get_tree().change_scene_to_file("res://scenes/game_world.tscn")
+		_transition_to_scene("res://scenes/game_world.tscn", "STARTING NEW GAME+")
 
 
 func _on_settings_pressed() -> void:

@@ -23,7 +23,8 @@ var ui_volume: float = 0.80
 var mouse_sensitivity: float = 0.25
 var screen_shake_strength: float = 0.85
 var reduce_flash: bool = false
-var graphics_quality: int = 2 # Desktop: 0=Low, 1=Medium, 2=High, 3=Ultra | Android: 0=Battery Saver, 1=Balanced, 2=High
+var graphics_quality: int = 2 # Desktop: 0=Low, 1=Medium, 2=High (default), 3=Ultra | Android: 0=Battery Saver, 1=Balanced, 2=High
+var fps_limit: int = 60 # Desktop: 60, 120, or 0 (Unlimited). Android auto-caps 45/60.
 var touch_controls_mode: String = "auto" # Kept for settings backward-compatibility
 var platform_preview_override: String = "" # "", "desktop", or "android" (QA / preview switch)
 var glyph_mode: String = "auto" # "auto", "keyboard", "xbox", "playstation"
@@ -396,6 +397,7 @@ func save_settings() -> Error:
 	cfg.set_value("accessibility", "screen_shake_strength", screen_shake_strength)
 	cfg.set_value("accessibility", "reduce_flash", reduce_flash)
 	cfg.set_value("graphics", "quality", graphics_quality)
+	cfg.set_value("graphics", "fps_limit", fps_limit)
 	cfg.set_value("graphics", "show_profiler_overlay", show_profiler_overlay)
 	var err := cfg.save(SETTINGS_PATH)
 	apply_settings()
@@ -424,14 +426,16 @@ func load_settings() -> void:
 		screen_shake_strength = float(cfg.get_value("accessibility", "screen_shake_strength", screen_shake_strength))
 		reduce_flash = bool(cfg.get_value("accessibility", "reduce_flash", reduce_flash))
 		graphics_quality = clampi(int(cfg.get_value("graphics", "quality", graphics_quality)), 0, 2 if is_android_platform() else 3)
+		fps_limit = int(cfg.get_value("graphics", "fps_limit", 60))
 		show_profiler_overlay = false if is_android_platform() else bool(cfg.get_value("graphics", "show_profiler_overlay", show_profiler_overlay))
 	else:
 		if is_android_platform():
 			graphics_quality = 1
 		elif RenderingServer.get_current_rendering_method() == "forward_plus":
-			graphics_quality = 3
+			graphics_quality = 2
 		else:
 			graphics_quality = 1
+		fps_limit = 60
 	apply_settings()
 
 
@@ -443,15 +447,21 @@ func apply_settings() -> void:
 		AudioManager.set_bus_volume(&"Ambience", ambience_volume)
 		AudioManager.set_bus_volume(&"UI", ui_volume)
 	var vp := get_viewport()
-	if vp:
-		match graphics_quality:
-			0:
-				vp.msaa_3d = Viewport.MSAA_DISABLED
-			1:
-				vp.msaa_3d = Viewport.MSAA_2X
-			2:
-				vp.msaa_3d = Viewport.MSAA_2X
-			3:
-				vp.msaa_3d = Viewport.MSAA_4X
+	if is_android_platform():
+		if vp:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.scaling_3d_scale = 0.68 if graphics_quality == 0 else (0.78 if graphics_quality == 1 else 0.88)
+		Engine.max_fps = 45 if graphics_quality == 0 else 60
+	else:
+		if vp:
+			vp.scaling_3d_scale = 1.0
+			match graphics_quality:
+				0:
+					vp.msaa_3d = Viewport.MSAA_DISABLED
+				_:
+					vp.msaa_3d = Viewport.MSAA_2X
+		if DisplayServer.get_name() != "headless":
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if fps_limit > 0 else DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = maxi(0, fps_limit)
 	settings_changed.emit()
 	input_glyphs_changed.emit()

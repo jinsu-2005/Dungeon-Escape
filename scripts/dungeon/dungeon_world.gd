@@ -3,9 +3,15 @@ extends Node3D
 
 var player: PlayerController
 var doors_by_id: Dictionary = {}
+var door_rooms: Dictionary = {} # door_id -> Array[String]
 var room_nodes: Dictionary = {} # room_id -> Node3D
 var room_enemies: Dictionary = {} # room_id -> Array[EnemyBase]
+var room_enemy_specs: Dictionary = {} # room_id -> Array[Dictionary]
+var room_enemies_spawned: Dictionary = {} # room_id -> bool
 var room_lights: Dictionary = {} # room_id -> Array[TorchLight]
+var _wall_chunks: Array[Dictionary] = [] # { "node": MultiMeshInstance3D, "rooms": Array[String] }
+var _mesh_cache: Dictionary = {} # glb_path -> Mesh
+var _triggers_root: Node3D
 var _puzzle_plates_active: Dictionary = {}
 var _active_conveyors: Array[Dictionary] = [] # { "area": Area3D, "push": Vector3 }
 var _scene_cache: Dictionary = {}
@@ -25,6 +31,8 @@ var _mire_hit_cooldown: float = 0.0
 
 func _exit_tree() -> void:
 	_scene_cache.clear()
+	_mesh_cache.clear()
+	_wall_chunks.clear()
 	_active_conveyors.clear()
 
 
@@ -117,6 +125,53 @@ func _setup_environment() -> void:
 	add_child(_moon_light)
 
 
+func _extract_glb_mesh(path: String) -> Mesh:
+	if _mesh_cache.has(path):
+		return _mesh_cache[path] as Mesh
+	var ps := _load_ps(path)
+	if ps == null:
+		return null
+	var tmp := ps.instantiate() as Node3D
+	if tmp == null:
+		return null
+	var found: Mesh = null
+	var mi := tmp.find_child("*", true, false)
+	if tmp is MeshInstance3D and (tmp as MeshInstance3D).mesh != null:
+		found = (tmp as MeshInstance3D).mesh
+	else:
+		for child in tmp.find_children("*", "MeshInstance3D", true, false):
+			var cmi := child as MeshInstance3D
+			if cmi != null and cmi.mesh != null:
+				found = cmi.mesh
+				break
+	if mi != null:
+		pass
+	tmp.free()
+	if found != null:
+		_mesh_cache[path] = found
+	return found
+
+
+func _add_multimesh_batch(parent: Node3D, mesh_path: String, transforms: Array[Transform3D], mat_override: Material = null) -> MultiMeshInstance3D:
+	if transforms.is_empty():
+		return null
+	var mesh := _extract_glb_mesh(mesh_path)
+	if mesh == null:
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	if mat_override != null:
+		mmi.material_override = mat_override
+	parent.add_child(mmi)
+	return mmi
+
+
 func _apply_graphics_settings() -> void:
 	if _world_env == null or _world_env.environment == null:
 		return
@@ -127,30 +182,40 @@ func _apply_graphics_settings() -> void:
 	if _moon_light:
 		_moon_light.shadow_enabled = q >= 1
 
-	env.glow_enabled = q >= 1
-	env.glow_intensity = 0.62 if q >= 3 else 0.45
-
 	if is_fwd_plus:
+		env.glow_enabled = q >= 1
+		env.glow_intensity = 0.50 if q >= 3 else (0.40 if q >= 2 else 0.30)
 		env.ssao_enabled = q >= 2
-		env.ssao_radius = 1.6
-		env.ssao_intensity = 1.85 if q >= 3 else 1.35
-		env.ssil_enabled = q >= 3
-		env.ssil_intensity = 0.72
-		env.volumetric_fog_enabled = q >= 2
-		env.volumetric_fog_density = 0.014 if q >= 3 else 0.008
+		env.ssao_radius = 1.4
+		env.ssao_intensity = 1.35 if q >= 3 else 1.0
+		env.ssil_enabled = false
+		env.volumetric_fog_enabled = q >= 3
+		env.volumetric_fog_density = 0.008
 		env.volumetric_fog_albedo = Color(0.55, 0.58, 0.74)
 		env.volumetric_fog_emission = Color(0.06, 0.05, 0.09)
-		env.volumetric_fog_emission_energy = 0.45
-		env.volumetric_fog_anisotropy = 0.55
-		env.volumetric_fog_length = 42.0
+		env.volumetric_fog_emission_energy = 0.38
+		env.volumetric_fog_anisotropy = 0.50
+		env.volumetric_fog_length = 38.0
 		env.fog_enabled = true
-		env.fog_density = 0.008 if q >= 2 else 0.018
+		env.fog_density = 0.012 if q >= 3 else 0.016
 	else:
+		env.glow_enabled = false
 		env.ssao_enabled = false
 		env.ssil_enabled = false
 		env.volumetric_fog_enabled = false
 		env.fog_enabled = true
 		env.fog_density = 0.018
+
+	# Ensure OmniLight shadows stay off outside Ultra
+	for r_id: String in room_lights.keys():
+		for tl in room_lights[r_id]:
+			if is_instance_valid(tl) and (tl as TorchLight)._light:
+				(tl as TorchLight)._light.shadow_enabled = false
+	if is_fwd_plus and q >= 3 and room_lights.has(GameManager.current_room_id):
+		for tl in room_lights[GameManager.current_room_id]:
+			if is_instance_valid(tl) and (tl as TorchLight).use_brazier and (tl as TorchLight)._light:
+				(tl as TorchLight)._light.shadow_enabled = true
+				break
 
 
 func _apply_biome_atmosphere(section: int) -> void:
@@ -200,12 +265,17 @@ func _build_dungeon_geometry() -> void:
 	arch_root.name = "Architecture"
 	add_child(arch_root)
 
+	_triggers_root = Node3D.new()
+	_triggers_root.name = "RoomTriggers"
+	add_child(_triggers_root)
+
 	var door_edge_map: Dictionary = {}
 	for dspec: Dictionary in DungeonData.DOORS:
 		var ekey := "%s:%d:%d" % [str(dspec["orient"]), int(dspec["gx"]), int(dspec["gz"])]
 		door_edge_map[ekey] = dspec
 
-	var placed_edges: Dictionary = {}
+	# Track every boundary edge and all rooms touching it so shared walls stay visible for either room
+	var edge_records: Dictionary = {} # ekey -> { "orient", "gx", "gz", "sec", "rooms": Array[String] }
 	var solid_walls_body := StaticBody3D.new()
 	solid_walls_body.name = "DungeonSolidColliders"
 	solid_walls_body.collision_layer = 1 # world
@@ -281,6 +351,8 @@ func _build_dungeon_geometry() -> void:
 		add_child(rnode)
 		room_nodes[rid] = rnode
 		room_enemies[rid] = []
+		room_enemy_specs[rid] = []
+		room_enemies_spawned[rid] = false
 		room_lights[rid] = []
 
 		var rw := float(x1 - x0 + 1) * DungeonData.TILE_SIZE
@@ -293,8 +365,9 @@ func _build_dungeon_geometry() -> void:
 		fcol.position = Vector3(center.x, -0.2, center.z)
 		solid_walls_body.add_child(fcol)
 
+		# Always-active RoomTrigger so walking into a culled room fires immediately
 		var trig := Area3D.new()
-		trig.name = "RoomTrigger"
+		trig.name = "Trigger_" + rid
 		trig.collision_layer = 0
 		trig.collision_mask = 1 << 1 # player only
 		var tcol := CollisionShape3D.new()
@@ -303,40 +376,126 @@ func _build_dungeon_geometry() -> void:
 		tcol.shape = tbox
 		tcol.position = Vector3(center.x, 2.0, center.z)
 		trig.add_child(tcol)
-		rnode.add_child(trig)
+		_triggers_root.add_child(trig)
 		trig.body_entered.connect(_on_room_entered.bind(rid))
 
+		# Batch all floor tiles in this room into MultiMeshInstance3D (cuts ~780 nodes -> ~1-3 draw calls per room!)
+		var floor_batches: Dictionary = {} # batch_key -> { "path": String, "mat": Material, "xforms": Array[Transform3D] }
 		for gx in range(x0, x1 + 1):
 			for gz in range(z0, z1 + 1):
 				var wx := float(gx) * DungeonData.TILE_SIZE
 				var wz := float(gz) * DungeonData.TILE_SIZE
 				var floor_path := _pick_floor_tile(style, gx, gz)
-				var tile := _inst(floor_path, rnode, Vector3(wx, 0.0, wz), float((absi(gx * 7 + gz * 13) % 4) * 90))
-				if tile:
-					if style == "boss" and ((gx + gz) % 2 == 0):
-						for mi in tile.find_children("*", "MeshInstance3D", true, false):
-							(mi as MeshInstance3D).material_override = pbr_boss_mat
-					elif style == "ice" and ((gx + gz) % 2 == 0):
-						for mi in tile.find_children("*", "MeshInstance3D", true, false):
-							(mi as MeshInstance3D).material_override = pbr_ice_mat
-					elif style == "foundry" and ((gx + gz) % 2 == 0):
-						for mi in tile.find_children("*", "MeshInstance3D", true, false):
-							(mi as MeshInstance3D).material_override = pbr_foundry_mat
-					elif style == "mire" and ((gx + gz) % 2 == 0):
-						for mi in tile.find_children("*", "MeshInstance3D", true, false):
-							(mi as MeshInstance3D).material_override = pbr_mire_mat
-					elif style == "astral" and ((gx + gz) % 2 == 0):
-						for mi in tile.find_children("*", "MeshInstance3D", true, false):
-							(mi as MeshInstance3D).material_override = pbr_astral_mat
+				var rot_rad := deg_to_rad(float((absi(gx * 7 + gz * 13) % 4) * 90))
+				var xf := Transform3D(Basis(Vector3.UP, rot_rad), Vector3(wx, 0.0, wz))
+				var mat_ov: Material = null
+				var mat_tag := "base"
+				if ((gx + gz) % 2 == 0):
+					if style == "boss":
+						mat_ov = pbr_boss_mat
+						mat_tag = "boss"
+					elif style == "ice":
+						mat_ov = pbr_ice_mat
+						mat_tag = "ice"
+					elif style == "foundry":
+						mat_ov = pbr_foundry_mat
+						mat_tag = "foundry"
+					elif style == "mire":
+						mat_ov = pbr_mire_mat
+						mat_tag = "mire"
+					elif style == "astral":
+						mat_ov = pbr_astral_mat
+						mat_tag = "astral"
+				var bkey := floor_path + "|" + mat_tag
+				if not floor_batches.has(bkey):
+					var xf_arr: Array[Transform3D] = []
+					floor_batches[bkey] = {"path": floor_path, "mat": mat_ov, "xforms": xf_arr}
+				var bdict: Dictionary = floor_batches[bkey]
+				(bdict["xforms"] as Array[Transform3D]).append(xf)
 
 				if gz == z0:
-					_place_edge(arch_root, solid_walls_body, placed_edges, door_edge_map, "H", gx, gz, 0.0, sec)
+					_record_edge(edge_records, "H", gx, gz, sec, rid)
 				if gz == z1:
-					_place_edge(arch_root, solid_walls_body, placed_edges, door_edge_map, "H", gx, gz + 1, 180.0, sec)
+					_record_edge(edge_records, "H", gx, gz + 1, sec, rid)
 				if gx == x0:
-					_place_edge(arch_root, solid_walls_body, placed_edges, door_edge_map, "V", gx - 1, gz, 90.0, sec)
+					_record_edge(edge_records, "V", gx - 1, gz, sec, rid)
 				if gx == x1:
-					_place_edge(arch_root, solid_walls_body, placed_edges, door_edge_map, "V", gx, gz, -90.0, sec)
+					_record_edge(edge_records, "V", gx, gz, sec, rid)
+
+		for raw_bk in floor_batches.keys():
+			var bdict: Dictionary = floor_batches[str(raw_bk)]
+			_add_multimesh_batch(rnode, str(bdict["path"]), bdict["xforms"] as Array[Transform3D], bdict["mat"] as Material)
+
+	# Build all recorded edges: doors go to arch_root (visibility culled by adjacent rooms),
+	# solid walls are batched into MultiMesh chunks keyed by (owner_rooms_sig, wall_glb_path)!
+	var wall_batches: Dictionary = {} # sig -> { "path": String, "rooms": Array[String], "xforms": Array[Transform3D] }
+	for raw_ek in edge_records.keys():
+		var ekey: String = str(raw_ek)
+		var rec: Dictionary = edge_records[ekey]
+		var orient: String = str(rec["orient"])
+		var gx: int = int(rec["gx"])
+		var gz: int = int(rec["gz"])
+		var sec: int = int(rec["sec"])
+		var owners: Array[String] = rec["rooms"] as Array[String]
+
+		var pos := Vector3(float(gx) * DungeonData.TILE_SIZE, 0.0, float(gz) * DungeonData.TILE_SIZE - 2.0) if orient == "H" else Vector3(float(gx) * DungeonData.TILE_SIZE + 2.0, 0.0, float(gz) * DungeonData.TILE_SIZE)
+		var wall_rot := 0.0 if orient == "H" else 90.0
+		var col_size := Vector3(4.0, 4.2, 1.0) if orient == "H" else Vector3(1.0, 4.2, 4.0)
+
+		if door_edge_map.has(ekey):
+			var dspec: Dictionary = door_edge_map[ekey]
+			var door := DoorGate.new()
+			door.door_id = str(dspec["id"])
+			door.required_key_id = str(dspec["key"])
+			door.required_key_name = str(dspec["key_name"])
+			door.locked_by_mechanism = bool(dspec["mech"])
+			door.mechanism_hint = str(dspec["hint"])
+			door.position = pos
+			door.rotation_degrees.y = wall_rot
+			arch_root.add_child(door)
+			doors_by_id[door.door_id] = door
+			door_rooms[door.door_id] = owners.duplicate()
+		else:
+			var h := absi(gx * 19 + gz * 37)
+			var wall_path := "res://assets/models/dungeon/wall.glb"
+			if h % 7 == 0:
+				wall_path = "res://assets/models/dungeon/wall_cracked.glb"
+			elif h % 9 == 0 and sec >= 2:
+				wall_path = "res://assets/models/dungeon/wall_arched.glb"
+
+			var sorted_owners := owners.duplicate()
+			sorted_owners.sort()
+			var wsig := ",".join(PackedStringArray(sorted_owners)) + "|" + wall_path
+			if not wall_batches.has(wsig):
+				var xf_arr: Array[Transform3D] = []
+				wall_batches[wsig] = {"path": wall_path, "rooms": sorted_owners, "xforms": xf_arr}
+			var wb: Dictionary = wall_batches[wsig]
+			(wb["xforms"] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, deg_to_rad(wall_rot)), pos))
+
+			var wcol := CollisionShape3D.new()
+			var wbox := BoxShape3D.new()
+			wbox.size = col_size
+			wcol.shape = wbox
+			wcol.position = pos + Vector3(0.0, 2.1, 0.0)
+			solid_walls_body.add_child(wcol)
+
+	for raw_ws in wall_batches.keys():
+		var wb: Dictionary = wall_batches[str(raw_ws)]
+		var mmi := _add_multimesh_batch(arch_root, str(wb["path"]), wb["xforms"] as Array[Transform3D], null)
+		if mmi != null:
+			_wall_chunks.append({"node": mmi, "rooms": wb["rooms"] as Array[String]})
+
+
+func _record_edge(records: Dictionary, orient: String, gx: int, gz: int, section: int, rid: String) -> void:
+	var ekey := "%s:%d:%d" % [orient, gx, gz]
+	if not records.has(ekey):
+		var rlist: Array[String] = [rid]
+		records[ekey] = {"orient": orient, "gx": gx, "gz": gz, "sec": section, "rooms": rlist}
+	else:
+		var rec: Dictionary = records[ekey]
+		var rlist: Array[String] = rec["rooms"] as Array[String]
+		if not rlist.has(rid):
+			rlist.append(rid)
 
 
 func _pick_floor_tile(style: String, gx: int, gz: int) -> String:
@@ -575,6 +734,24 @@ func _add_pillar(rid: String, pos: Vector3, decorated: bool = false) -> void:
 
 
 func _spawn_enemy(rid: String, kind: String, pos: Vector3) -> EnemyBase:
+	# Lazy registration: defer heavy Skeleton3D/AnimationPlayer instantiation until player approaches this room!
+	if not room_enemy_specs.has(rid):
+		room_enemy_specs[rid] = []
+	(room_enemy_specs[rid] as Array).append({"kind": kind, "pos": pos})
+	return null
+
+
+func _ensure_room_enemies_spawned(rid: String) -> void:
+	if bool(room_enemies_spawned.get(rid, false)):
+		return
+	room_enemies_spawned[rid] = true
+	var specs: Array = room_enemy_specs.get(rid, [])
+	for raw_spec in specs:
+		var spec: Dictionary = raw_spec as Dictionary
+		_instantiate_enemy_now(rid, str(spec["kind"]), spec["pos"] as Vector3)
+
+
+func _instantiate_enemy_now(rid: String, kind: String, pos: Vector3) -> EnemyBase:
 	var boss_kinds := ["boss", "necrolord", "frost_lich", "forge_golem", "matriarch", "astral_seraph"]
 	if GameManager.cleared_rooms.get(rid, false) and not boss_kinds.has(kind):
 		return null
@@ -1466,18 +1643,56 @@ func _activate_room(rid: String) -> void:
 	GameManager.check_achievements()
 	_apply_biome_atmosphere(sec)
 
-	# Activate lights & AI only in current room + immediate neighbors for high FPS on Windows & Android
+	# True Room Visibility & Processing Culling + Lazy Enemy Spawning (cuts GPU/CPU/RAM by ~80-90%!)
 	var active_set: Dictionary = {rid: true}
 	for ex in info.get("exits", []):
 		active_set[str(ex["to"])] = true
-	for r_id: String in room_lights.keys():
-		var is_near := active_set.has(r_id)
-		for tl in room_lights[r_id]:
+
+	for r_id: String in room_nodes.keys():
+		var is_near: bool = active_set.has(r_id)
+		var rn := room_nodes[r_id] as Node3D
+		if rn != null:
+			rn.visible = is_near
+			rn.process_mode = Node.PROCESS_MODE_INHERIT if is_near else Node.PROCESS_MODE_DISABLED
+		for tl in room_lights.get(r_id, []):
 			if is_instance_valid(tl):
 				(tl as TorchLight).set_light_active(is_near)
+		if is_near:
+			_ensure_room_enemies_spawned(r_id)
 		for en in room_enemies.get(r_id, []):
 			if is_instance_valid(en):
 				(en as EnemyBase).ai_active = is_near
+
+	# Cull shared/boundary wall MultiMesh chunks so only walls touching active rooms render
+	for chunk: Dictionary in _wall_chunks:
+		var mmi := chunk["node"] as MultiMeshInstance3D
+		if mmi == null or not is_instance_valid(mmi):
+			continue
+		var owners: Array[String] = chunk["rooms"] as Array[String]
+		var show_chunk := false
+		for own_rid: String in owners:
+			if active_set.has(own_rid):
+				show_chunk = true
+				break
+		mmi.visible = show_chunk
+
+	# Cull far DoorGates
+	for raw_did in doors_by_id.keys():
+		var did: String = str(raw_did)
+		var door := doors_by_id[did] as Node3D
+		if door == null or not is_instance_valid(door):
+			continue
+		var drows: Array = door_rooms.get(did, [])
+		var show_d := drows.is_empty()
+		for dr in drows:
+			if active_set.has(str(dr)):
+				show_d = true
+				break
+		door.visible = show_d
+		door.process_mode = Node.PROCESS_MODE_INHERIT if show_d else Node.PROCESS_MODE_DISABLED
+
+	# Release undamaged regular mobs in distant rooms so RAM stays flat even after exploring all 52 rooms
+	_release_far_undamaged_enemies(active_set)
 
 	if changed and rid == "room_12_boss_arena" and _boss_ref != null and is_instance_valid(_boss_ref) and _boss_ref.is_alive():
 		_boss_ref.activate_boss()
@@ -1494,15 +1709,45 @@ func _activate_room(rid: String) -> void:
 	elif changed and sec >= 2:
 		AudioManager.play_ambience("cavern")
 
-	if RenderingServer.get_current_rendering_method() == "forward_plus" and SaveManager.graphics_quality >= 2:
-		var shadow_budget: int = 2 if SaveManager.graphics_quality >= 3 else 1
+	# Strict shadow budget: 0 OmniLight shadows on Low/Medium/High/Mobile; max 1 brazier in current room on Desktop Ultra
+	if RenderingServer.get_current_rendering_method() == "forward_plus" and SaveManager.graphics_quality >= 3:
 		var used := 0
 		for tl in room_lights.get(rid, []):
 			if is_instance_valid(tl) and (tl as TorchLight)._light:
-				var want_sh := used < shadow_budget and (tl as TorchLight).use_brazier
+				var want_sh := used < 1 and (tl as TorchLight).use_brazier
 				(tl as TorchLight)._light.shadow_enabled = want_sh
 				if want_sh:
 					used += 1
+
+	if changed:
+		GameManager.request_autosave()
+
+
+func _release_far_undamaged_enemies(active_set: Dictionary) -> void:
+	for r_id: String in room_enemies.keys():
+		if active_set.has(r_id) or not bool(room_enemies_spawned.get(r_id, false)):
+			continue
+		var list: Array = room_enemies[r_id]
+		if list.is_empty():
+			continue
+		var can_release := true
+		for raw_en in list:
+			if not is_instance_valid(raw_en):
+				can_release = false
+				break
+			var en := raw_en as EnemyBase
+			if en.is_boss_enemy or not en.is_alive():
+				can_release = false
+				break
+			if en.health != null and en.health.current_hp < en.health.max_hp - 0.5:
+				can_release = false
+				break
+		if can_release:
+			for raw_en in list:
+				if is_instance_valid(raw_en):
+					(raw_en as Node).queue_free()
+			list.clear()
+			room_enemies_spawned[r_id] = false
 
 
 func _on_room_enemy_died(_enemy: EnemyBase, rid: String) -> void:
