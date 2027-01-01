@@ -431,11 +431,15 @@ func _refresh_platform_layout() -> void:
 			]
 	if _minimap_panel:
 		if is_and:
+			if _minimap:
+				_minimap.custom_minimum_size = Vector2(152, 118)
 			_minimap_panel.offset_left = -184.0
 			_minimap_panel.offset_top = 12.0
 			_minimap_panel.offset_right = -14.0
-			_minimap_panel.offset_bottom = 158.0
+			_minimap_panel.offset_bottom = 166.0
 		else:
+			if _minimap:
+				_minimap.custom_minimum_size = Vector2(168, 134)
 			_minimap_panel.offset_left = -204.0
 			_minimap_panel.offset_top = 14.0
 			_minimap_panel.offset_right = -16.0
@@ -443,9 +447,9 @@ func _refresh_platform_layout() -> void:
 	if _goal_panel:
 		if is_and:
 			_goal_panel.offset_left = -234.0
-			_goal_panel.offset_top = 164.0
+			_goal_panel.offset_top = 176.0
 			_goal_panel.offset_right = -14.0
-			_goal_panel.offset_bottom = 204.0
+			_goal_panel.offset_bottom = 216.0
 		else:
 			_goal_panel.offset_left = -244.0
 			_goal_panel.offset_top = 192.0
