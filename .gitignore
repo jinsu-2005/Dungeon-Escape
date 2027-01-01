@@ -1,0 +1,20 @@
+# Godot 4 generated cache & temp files
+.godot/
+.tmp/
+*.import.tmp
+
+# Compiled release builds & binaries (too large for git)
+builds/
+
+# Raw third-party download archives & scratch renders
+downloads/
+raw_assets/
+tools/renders/
+
+# Project-local Node dependencies for Sculta CLI
+tools/sculta/node_modules/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
