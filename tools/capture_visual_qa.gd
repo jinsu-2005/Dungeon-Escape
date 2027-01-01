@@ -1,7 +1,7 @@
 extends Node
 
-# Visual QA screenshot capture harness (v4.1.0 — Pro Controls, Multi-Tone 3D & Shrine Teleport Update)
-# Captures 8 live Vulkan GPU frames into tools/renders/qa_v41_*.png!
+# Visual QA screenshot capture harness (v4.2.0 — Polish, Bugfixes, Aegis Dome, Zoomable Map & Mobile Ergonomics)
+# Captures 8 live Vulkan GPU frames into tools/renders/qa_v42_*.png!
 
 const OUT_DIR := "d:/dungeon game/tools/renders/"
 
@@ -22,131 +22,147 @@ func _snap(filename: String) -> void:
 
 
 func _capture_sequence() -> void:
-	# 1. Windows Main Menu with Easy / Hard / Hell Difficulty Bar!
+	# ================= DESKTOP 16:9 VISUAL CHECKS =================
 	SaveManager.platform_preview_override = "desktop"
 	SaveManager.graphics_quality = 2
+	SaveManager.ui_text_scale = 1.0
 	SaveManager.show_profiler_overlay = false
 	SaveManager.apply_settings()
 	GameManager.set_difficulty_mode("hard")
 
-	var mm_ps := load("res://scenes/main_menu.tscn") as PackedScene
-	var mm := mm_ps.instantiate()
-	add_child(mm)
+	# 1. Colorful Multi-Tone Regular Monsters + 3D Cyan Aegis Energy Dome + Zero Side Text!
+	GameManager.reset_new_game(7777, "endless_abyss")
+	GameManager.add_gold(900)
+	GameManager.purchase_armor("epic_armor") # Epic Armor + Spike Shield, STILL holding Common Sword!
+	var abyss_ps := load("res://scenes/endless_abyss.tscn") as PackedScene
+	var abyss := abyss_ps.instantiate() as EndlessAbyssController
+	add_child(abyss)
+	for _i in 14:
+		await get_tree().physics_frame
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	# Spawn showcase trio of newly multi-tone painted regular monsters right in front of Hero!
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await get_tree().process_frame
+	var m1 := VoidWeaver.new()
+	m1.position = Vector3(-2.6, 0.1, -3.4)
+	abyss.floor_root.add_child(m1)
+	var m2 := BlightedAlchemist.new()
+	m2.position = Vector3(0.0, 0.1, -4.0)
+	abyss.floor_root.add_child(m2)
+	var m3 := FrostWraith.new()
+	m3.position = Vector3(2.6, 0.1, -3.4)
+	abyss.floor_root.add_child(m3)
+	abyss.player.global_position = Vector3(0.0, 0.25, 1.8)
+	abyss.player._cam_yaw = 0.0
+	abyss.player._cam_pitch = -0.34
+	abyss.player._apply_camera_rotation()
+	# Trigger Shield Skill [3] to capture the Block_Attack slam & glowing 3D Cyan Aegis Dome!
+	abyss.player.try_cast_skill(2)
 	for _i in 10:
-		await get_tree().process_frame
-	await _snap("qa_v41_01_main_menu.png")
-	mm.queue_free()
+		await get_tree().physics_frame
+	await _snap("qa_v42_01_colorful_monsters_aegis.png")
+	abyss.queue_free()
 	await get_tree().process_frame
 
-	# 2. Windows Gameplay HUD (Clean — NO yellow Goal box, compact Keys x4, Multi-Tone Legendary Paladin!)
+	# 2. Campaign Gameplay: Emptied Gold Chest + Floating Near-Object [E] Open Pill + Circular Radar Minimap!
 	GameManager.reset_new_game(7777, "campaign")
-	GameManager.unlock_weapon("rare_sword")
-	GameManager.unlock_weapon("epic_sword")
-	GameManager.unlock_weapon("legendary_sword")
-	GameManager.grant_armor("rare_armor", false)
-	GameManager.grant_armor("epic_armor", false)
-	GameManager.grant_armor("legendary_armor", true)
-	GameManager.equip_weapon("legendary_sword")
-	GameManager.add_gold(850)
-	GameManager.add_key("bronze_key", "Bronze Key")
-	GameManager.add_key("crypt_key", "Crypt Key")
-	GameManager.add_key("rime_seal_key", "Rime Seal Key")
-	GameManager.add_key("foundry_master_key", "Foundry Key")
-	GameManager.necrolord_defeated_flag = true
+	GameManager.add_gold(500)
+	GameManager.purchase_armor("epic_armor")
 	GameManager.discovered_rooms["room_01_entrance"] = true
 	GameManager.discovered_rooms["room_02_barracks"] = true
-	GameManager.discovered_rooms["room_13_ossuary_vault"] = true
+	GameManager.discovered_rooms["room_04_armory"] = true
+	GameManager.discovered_rooms["room_07_shrine"] = true
 	GameManager.cleared_rooms["room_02_barracks"] = true
 	GameManager.unlock_waystone("room_07_shrine", "Act II — Shrine of Iron")
-	GameManager.unlock_waystone("room_11_threshold", "Act III — Sanctum Shrine")
-	for _k in range(6):
-		GameManager.on_enemy_killed_detailed("skeleton_warrior", Vector3.ZERO, false, false)
 
 	var gw_ps := load("res://scenes/game_world.tscn") as PackedScene
 	var sess := gw_ps.instantiate() as GameSession
 	add_child(sess)
-	for _i in 18:
+	for _i in 14:
 		await get_tree().physics_frame
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	sess.world.player.global_position = Vector3(2.4, 0.2, 4.2)
-	sess.world.player._cam_yaw = deg_to_rad(25.0)
-	sess.world.player._cam_pitch = -0.26
-	sess.world.player._apply_camera_rotation()
-	for _i in 10:
-		await get_tree().physics_frame
-	var draw_calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
-	var static_mem_mb := Performance.get_monitor(Performance.MEMORY_STATIC) / (1024.0 * 1024.0)
-	print("[VisualQA Metrics] DrawCalls=%d | StaticRAM=%.1fMB | LiveEnemies=%d" % [
-		int(draw_calls), static_mem_mb, get_tree().get_nodes_in_group("enemies").size()
-	])
-	await _snap("qa_v41_02_win_hud.png")
+	# Place a Gold Chest right next to player, open it & let it empty cleanly, plus a 2nd closed chest showing near-object [E] Open pill!
+	var open_gold := TreasureChest.new()
+	open_gold.chest_id = "qa_emptied_gold"
+	open_gold.is_gold_chest = true
+	open_gold.gold_reward = 75
+	open_gold.position = Vector3(-1.8, 0.0, 1.5)
+	sess.world.room_nodes["room_01_entrance"].add_child(open_gold)
+	var closed_gold := TreasureChest.new()
+	closed_gold.chest_id = "qa_closed_gold"
+	closed_gold.is_gold_chest = true
+	closed_gold.gold_reward = 90
+	closed_gold.position = Vector3(1.6, 0.0, 1.5)
+	sess.world.room_nodes["room_01_entrance"].add_child(closed_gold)
 
-	# 3. Eldrin's 10% Off Gear & Shop showing Multi-Tone Legendary Paladin Plate + Crimson Cape!
-	sess.menus.open_merchant()
+	sess.world.player.global_position = Vector3(0.4, 0.25, 2.2)
+	sess.world.player._cam_yaw = deg_to_rad(-18.0)
+	sess.world.player._cam_pitch = -0.38
+	sess.world.player._apply_camera_rotation()
+	open_gold.interact(sess.world.player)
+	# Wait 0.9s for lid animation + empty-chest swap!
+	await get_tree().create_timer(0.95).timeout
+	for _i in 6:
+		await get_tree().physics_frame
+	await _snap("qa_v42_02_gold_chest_emptied.png")
+
+	# 3. Bold Condensed Desktop GEAR & SHOP (Epic Armor owned -> Common Sword STILL equipped!)
+	sess.menus.open_inventory()
 	for _i in 8:
 		await get_tree().process_frame
-	await _snap("qa_v41_03_win_gear_legendary.png")
+	await _snap("qa_v42_03_win_gear_condensed.png")
 	sess.menus.close_all()
 
-	# 4. Shrine Teleport Map Mode (7 real Waystones pulsing + 4 distinct Guide dots!)
-	sess.full_map.open_map(true)
-	for _i in 6:
-		await get_tree().process_frame
-	await _snap("qa_v41_04_shrine_teleport_map.png")
-	sess.full_map.close_map()
-
-	# 5. Playful Campaign Ending Card crediting Game Developer: Jinsu J!
-	GameManager.set_difficulty_mode("hell")
-	sess.ending_seq.show_epilogue_card_immediately(1)
-	for _i in 6:
-		await get_tree().process_frame
-	await _snap("qa_v41_08_ending_jinsu.png")
-	get_tree().paused = false
-	sess.queue_free()
-	await get_tree().process_frame
-
-	# ================= ANDROID 20:9 PHONE PREVIEW =================
-	SaveManager.platform_preview_override = "android"
-	SaveManager.graphics_quality = 1
-	SaveManager.apply_settings()
-	GameManager.set_difficulty_mode("hell")
-	GameManager.equip_armor_piece("rare_armor")
-	GameManager.equip_weapon("rare_sword")
-
-	# 6. Android Boss Rush (7-button transparent ARPG controls, NO empty minimap, colorful Forge Golem!)
-	var rush_ps := load("res://scenes/boss_rush.tscn") as PackedScene
-	var rush := rush_ps.instantiate() as BossRushController
-	add_child(rush)
-	for _i in 12:
-		await get_tree().physics_frame
-	# Switch round 1 to Infernal Forge Golem for visual check of multi-tone boss palette!
-	if rush.current_boss != null:
-		rush.current_boss.queue_free()
-	var fg := InfernalForgeGolem.new()
-	fg.position = Vector3(0.0, 0.1, -4.5)
-	rush.arena_root.add_child(fg)
-	rush.current_boss = fg
-	fg.activate_boss()
-	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	for _i in 12:
-		await get_tree().physics_frame
-	await _snap("qa_v41_05_boss_rush_android.png")
-
-	# 7. Android Gear & Shop Modal (Multi-Tone Rare Cobalt Armor + Frost Shield, zero bottom clipping!)
-	rush.menus.open_inventory()
+	# 4. Desktop Full Map with 360-deg Circular Radar Marker & Zoom Buttons!
+	sess.full_map.open_map(false)
 	for _i in 8:
 		await get_tree().process_frame
-	await _snap("qa_v41_06_android_gear.png")
-	rush.menus.close_all()
+	await _snap("qa_v42_04_win_map_radar.png")
+	sess.full_map.close_map()
 
-	# 8. Dedicated Boss Rush Champion Victory Popup (with Jinsu J & HELL CONQUEROR!)
-	SaveManager.record_boss_rush_result(69.0, "MYTHIC")
-	rush.menus.open_victory()
-	for _i in 6:
+	# ================= ANDROID PHONE PREVIEW (1.22x CONTROLS + 1.12x TEXT + 1.75x ZOOM MAP) =================
+	SaveManager.platform_preview_override = "android"
+	SaveManager.graphics_quality = 1
+	SaveManager.android_control_scale = 1.22
+	SaveManager.ui_text_scale = 1.12
+	SaveManager.apply_settings()
+	sess.world.player.global_position = Vector3(-1.0, 0.25, 4.4) # Near Entrance Shrine / Waystone!
+	sess.world.player._cam_yaw = deg_to_rad(32.0)
+	sess.world.player._cam_pitch = -0.34
+	sess.world.player._apply_camera_rotation()
+	# Place a Shrine right ahead so near-object 1-word "Shrine" pill floats cleanly in the middle!
+	var demo_shrine := UpgradeShrine.new()
+	demo_shrine.position = Vector3(-2.1, 0.0, 3.3)
+	sess.world.room_nodes["room_01_entrance"].add_child(demo_shrine)
+	for _i in 12:
+		await get_tree().physics_frame
+	await _snap("qa_v42_05_android_hud_prompt.png")
+
+	# 6. Android 1.75x Zoomed Full Map centered on Hero + Circular Radar Cone + Big Text + +/- Buttons!
+	sess.full_map.open_map(false)
+	for _i in 8:
 		await get_tree().process_frame
-	await _snap("qa_v41_07_boss_rush_victory.png")
+	await _snap("qa_v42_06_android_map_zoomed.png")
+	sess.full_map.close_map()
 
-	rush.queue_free()
+	# 7. Android Bold Condensed GEAR & SHOP (zero clipped potions, zero explanation walls!)
+	sess.menus.open_inventory()
+	for _i in 8:
+		await get_tree().process_frame
+	await _snap("qa_v42_07_android_gear_condensed.png")
+	sess.menus.close_all()
+
+	# 8. Android Settings Panel showing Text Size & Control Size Sliders (zero Desktop options!)
+	sess.menus.open_settings(false)
+	for _i in 8:
+		await get_tree().process_frame
+	await _snap("qa_v42_08_android_settings_sizes.png")
+	sess.menus.close_all()
+
+	sess.queue_free()
 	SaveManager.platform_preview_override = ""
+	SaveManager.ui_text_scale = 1.0
+	SaveManager.android_control_scale = 1.22
 	GameManager.set_difficulty_mode("hard")
 	SaveManager.apply_settings()

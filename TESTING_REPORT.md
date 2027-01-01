@@ -1,6 +1,24 @@
-# Dungeon Escape — Testing & Quality Assurance Report (v4.1.0)
+# Dungeon Escape — Testing & Quality Assurance Report (v4.2.0)
 
-## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests (v4.1.0)
+## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests (v4.2.0)
+
+| Check | Command / Tool | Status | Result |
+|---|---|---|---|
+| Static Scene/Resource Integrity | `check_godot_project.py "d:\dungeon game"` | **VERIFIED PASS** | Exit 0, `0 errors, 0 warnings in 521 files checked` |
+| GDScript Full Compilation | `check_scripts_compile.gd` (with autoloads) | **VERIFIED PASS** | Exit 0, `scripts checked: 81, broken: 0` |
+| Audio Bus Verification | `check_audio_buses.gd` | **VERIFIED PASS** | Exit 0, `0 unknown bus references` (`Master, Music, SFX, Ambience, UI`) |
+| v4.2 Unit & Integration Suite | `tests/test_suite.tscn` | **VERIFIED PASS** | Exit 0, **`219 passed, 0 failed`**, `0` script errors (verifies buying Epic Armor never unlocks/equips Epic Sword & equips `Spike_Shield` while keeping `1H_Sword`, Boss Rush never silently grants unbought swords, Shield Skill `[3]` plays `Block_Attack` + activates 3D `aegis_dome`, Gold Chest 1-word `Open` prompt, `GoalCard` hidden across all modes, `ToastFeed` removed, `android_control_scale >= 1.20`, `UITheme.fs()` live scaling, Android Settings `Text Size` + `Control Size` sliders, Desktop Settings hiding `Control Size`, and zoomable `FullMapOverlay`) |
+| 7-Act Desktop E2E Playthrough | `tests/test_desktop_e2e.tscn` | **VERIFIED PASS** | Exit 0, **`45 passed, 0 failed`**, `0` script errors |
+| Live Vulkan Forward+ GPU Visual QA | `tools/visual_qa.tscn` (`qa_v42_01..08.png`) | **VERIFIED PASS** | 8 live RTX 3050 renders inspected with `0` script errors: multi-tone `VoidWeaver`/`BlightedAlchemist`/`FrostWraith` + glowing 3D Cyan Aegis Dome + zero side text (`01`), emptied Gold Chest + near-object `[E] Open` pill (`02`), bold condensed Desktop & Android `GEAR & SHOP` showing Epic Armor + Common Sword cleanly separated (`03`, `07`), 360° circular radar Full Map + `1.75×` zoomed Android Map with `-`/`◎`/`+` buttons (`04`, `06`), `1.22×` larger Android controls + floating 1-word `Open` pill (`05`), and Android Settings with `Text Size (112%)` + `Control Size (122%)` sliders (`08`). |
+
+### Live Runtime Bugs Caught & Fixed During v4.2.0 GPU QA
+1. **Skill 3 (`Aegis Frost-Nova`) Crash (`player_controller.gd`):** Called nonexistent `status.cleanse_negative()`, aborting Skill 3 before spawning the Frost Shockwave and `+SHIELD` burst; fixed to `status.clear_debuffs()`.
+2. **Scene-Exit Prompt Null Tree Guard (`hud.gd`):** Guarded `_update_floating_prompt_pos()` with `if not is_inside_tree(): return` when interactable areas exit during scene teardown.
+3. **Freed Lambda Warning (`treasure_chest.gd`):** Replaced inline tween lambda with bound methods `_finish_empty_gold_chest` and `_hide_glow_light`.
+
+---
+
+## Previous Release Verification (v4.1.0)
 
 | Check | Command / Tool | Status | Result |
 |---|---|---|---|

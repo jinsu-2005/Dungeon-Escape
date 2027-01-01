@@ -1039,7 +1039,7 @@ func _tick_skill(delta: float) -> void:
 				var shield_val := maxf(55.0, GameManager.get_max_hp() * 0.35) + GameManager.skill_trees.get_aegis_extra_shield()
 				GameManager.absorb_shield = maxf(GameManager.absorb_shield, shield_val)
 				if status != null:
-					status.cleanse_negative()
+					status.clear_debuffs()
 				GameManager.stats_changed.emit()
 				VFXManager.spawn_skill_burst(global_position, Color(0.32, 0.92, 1.0), 5.5)
 				VFXManager.spawn_shockwave_ring(global_position, 5.5, Color(0.45, 0.96, 1.0), 0.42)

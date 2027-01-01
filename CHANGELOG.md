@@ -1,5 +1,32 @@
 # Dungeon Escape — Changelog
 
+## [4.2.0] — Multi-Tone Monsters, Empty Looted Gold Chests, Aegis Shield Dome, Near-Object Prompt, Zoomable Radar Map & Mobile Size Settings
+### Critical Bugfixes & Visual Polish
+- **Multi-Tone Textured Palettes for All 9 Regular Monsters (`EnemyBase`, `VoidWeaver`, `BlightedAlchemist`, `PlagueStalker`, `FrostWraith`, `CinderJuggernaut`, `ShadowAssassin`, `SwampBehemoth`, `AstralSentinel`, `IroncladBrute`):**
+  - Replaced flat monochrome material overrides with layered part-by-part textured palettes preserving eyes, faces, trim, and weapons cleanly.
+- **Fixed Gold Chest Coin Persistence Bug (`TreasureChest`):**
+  - Looted Gold Chests (`chest_gold.glb`) now burst gold sparks + 3D floating `+XX Gold` text and swap cleanly to the empty open `chest.glb` after `0.75s` (and load empty directly from saves).
+- **Fixed Shield / Sword Coupling Bug (`EquipmentSystem`, `PlayerController`, `BossRushController`):**
+  - Separated 3D Shield meshes (`Badge_Shield`, `Round_Shield`, `Spike_Shield`, `Rectangle_Shield`) onto equipped Armor (`apply_armor_visuals_to_knight`), leaving Sword meshes (`1H_Sword`, `2H_Sword`) strictly governed by equipped Sword.
+  - Removed silent free `rare_sword` / `epic_sword` unlocks in `BossRushController` (replaced with fair starter Gold for the shop) so buying Armor never unlocks or equips unbought Swords.
+- **Fixed Shield Skill `[3]` Animation, Crash & Added 3D Glowing Aegis Energy Dome (`PlayerController`):**
+  - Fixed `StatusComponent.clear_debuffs()` crash during Skill 3 (`Aegis Frost-Nova`), switched Skill 3 to the punchy `Block_Attack` shield slam, Skill 2 to `Throw`, Skill 4 to `1H/2H_Melee_Attack_Stab`, and added a visible **3D Translucent Cyan Aegis Energy Dome + Base Rune Ring** that pulses around Alden while `absorb_shield > 0` and shatters into cyan shards on break.
+
+### HUD Cleanup, Near-Object 1-Word Prompt & Zoomable Radar Map
+- **Near-Object Floating 1-Word Interact Pill (`GameHUD`, `SaveManager`, All Interactables):**
+  - Replaced verbose bottom-edge `"Tap to ..."` bars with a compact glowing 1-word action pill (`Open`, `Talk`, `Shop`, `Shrine`, `Travel`, `Pull`, `Escape`, `Fight`; `[E] Open` on Desktop) projected smoothly near the detected 3D interactable via `camera.unproject_position()` and safely clamped in the middle viewport band.
+- **Eliminated Side Text Clutter (`GameHUD`, `EndlessAbyssController`):**
+  - Removed the left-side stacked `ToastFeed` wall (replaced by a single sleek auto-fading top-center micro-pill) and permanently hid the right-side yellow `GoalCard` across all modes, folding `Floor X` / `Boss X/6` cleanly into the top-left Vitals Card and short 2-word modifiers (`Lava Floor`, `Tough Foes`, etc.) into the top Floor Banner.
+- **Zoomable / Pannable Mobile Map & Fixed 360° Circular Hero Radar (`FullMapOverlay`, `GameHUD`):**
+  - Fixed broken map direction lookup (`_cam_yaw` instead of stationary root transform) and upgraded both Minimap & Full Map to a **glowing circular hero marker + 360° translucent camera vision cone**.
+  - Added `1.75×` default zoomed mobile view centered on Hero, 1-finger pan drag, 2-finger pinch-to-zoom, mouse wheel zoom, crisp floating **`-` / `◎` / `+`** zoom buttons, and larger legible typography.
+
+### Mobile Ergonomics & Bold Condensed Gear & Shop
+- **Boosted Default Android Controls & Live Size Sliders (`TouchControls`, `SaveManager`, `UITheme`, `MenusOverlay`):**
+  - Raised default Android control scale to **`1.22×`** (Attack `129px`, Jump `90px`, Abilities `78px`, Joystick `90px`) and default Android text scale to **`1.12×`**, with persisted live **`Text Size`** (`85%–140%`) and Android-only **`Control Size`** (`85%–150%`) sliders in Settings.
+- **Bold Condensed `GEAR & SHOP` (`MenusOverlay`):**
+  - Streamlined Swords (2×2), Armors (2×2), and instant-buy Potions (3 compact cards: `Use` + `+<Price> G`) with larger, bolder fonts and zero verbose explanation paragraphs across PC and Android.
+
 ## [4.1.0] — Pro Android Controls, Multi-Tone 3D Art, Combat Exploit Fixes, Shrine Teleport Map, Difficulty Modes & Jinsu J Endings
 ### Critical Bug Hunts & Combat Overhaul
 - **Blocked All Attacks & Boss Wake-Up Through Locked Doors (`PlayerController`, `CombatProjectile`, `EnemyBase`, All 6 Bosses):**

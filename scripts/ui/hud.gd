@@ -723,7 +723,7 @@ func _on_prompt_changed(text: String) -> void:
 
 
 func _update_floating_prompt_pos(delta: float) -> void:
-	if _prompt_panel == null or root_ctrl == null:
+	if not is_inside_tree() or _prompt_panel == null or root_ctrl == null:
 		return
 	var vp := root_ctrl.size
 	if vp.x < 10.0 or vp.y < 10.0:

@@ -102,15 +102,11 @@ func interact(_player: Node) -> void:
 		# Clear sculpted coins inside the chest shortly after collection so looted gold disappears cleanly
 		var empty_tw := create_tween()
 		empty_tw.tween_interval(0.75)
-		empty_tw.tween_callback(func() -> void:
-			if is_instance_valid(self):
-				VFXManager.spawn_gold_burst(global_position + Vector3(0.0, 0.85, 0.0))
-				_load_chest_model(false, true)
-		)
+		empty_tw.tween_callback(_finish_empty_gold_chest)
 	if _glow_light:
 		var ltw := create_tween()
 		ltw.tween_property(_glow_light, "light_energy", 0.0, 0.55)
-		ltw.tween_callback(func() -> void: _glow_light.visible = false)
+		ltw.tween_callback(_hide_glow_light)
 
 	var total_gold := 0
 	var pot_msg := ""
@@ -143,3 +139,15 @@ func interact(_player: Node) -> void:
 		GameManager.grant_armor(grant_armor_id, false)
 		AudioManager.play_sfx("shrine_upgrade", 0.06)
 	GameManager.request_autosave(true)
+
+
+func _finish_empty_gold_chest() -> void:
+	if not is_inside_tree():
+		return
+	VFXManager.spawn_gold_burst(global_position + Vector3(0.0, 0.85, 0.0))
+	_load_chest_model(false, true)
+
+
+func _hide_glow_light() -> void:
+	if _glow_light != null and is_instance_valid(_glow_light):
+		_glow_light.visible = false

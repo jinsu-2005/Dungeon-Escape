@@ -199,17 +199,17 @@ func _test_platform_separation_and_ending() -> void:
 	menus.open_settings(false)
 	await get_tree().process_frame
 	var desk_texts := _collect_control_texts(menus.settings_panel)
-	assert_true(desk_texts.contains("Mouse Speed") and desk_texts.contains("FPS Limit") and desk_texts.contains("KEYBOARD CONTROLS"), "Desktop Settings shows Mouse Speed, FPS Limit & Keyboard Controls")
-	assert_true(not desk_texts.contains("Touch") and not desk_texts.contains("Android"), "Desktop Settings NEVER mentions Touch or Android")
+	assert_true(desk_texts.contains("Text Size") and desk_texts.contains("Mouse Speed") and desk_texts.contains("FPS Limit") and desk_texts.contains("KEYBOARD CONTROLS"), "Desktop Settings shows Text Size, Mouse Speed, FPS Limit & Keyboard Controls")
+	assert_true(not desk_texts.contains("Touch") and not desk_texts.contains("Android") and not desk_texts.contains("Control Size"), "Desktop Settings NEVER mentions Touch, Android, or Control Size")
 	menus.close_all()
 
 	SaveManager.platform_preview_override = "android"
 	SaveManager.apply_settings()
-	assert_eq(SaveManager.format_prompt("interact", "Open Chest"), "Tap to Open Chest", "Android prompt shows 'Tap to ...'")
+	assert_eq(SaveManager.format_prompt("interact", "Open"), "Open", "Android prompt is crisp 1-word action pill")
 	menus.open_settings(false)
 	await get_tree().process_frame
 	var and_texts := _collect_control_texts(menus.settings_panel)
-	assert_true(and_texts.contains("Camera Look Speed") and and_texts.contains("Battery Saver"), "Android Settings shows Camera Look Speed & Battery Saver")
+	assert_true(and_texts.contains("Text Size") and and_texts.contains("Control Size") and and_texts.contains("Camera Look Speed") and and_texts.contains("Battery Saver"), "Android Settings shows Text Size, Control Size, Camera Look Speed & Battery Saver")
 	assert_true(not and_texts.contains("Keyboard") and not and_texts.contains("Mouse") and not and_texts.contains("FPS Limit") and not and_texts.contains("[F3]"), "Android Settings NEVER mentions Keyboard, Mouse, FPS Limit, or [F3]")
 	menus.close_all()
 
@@ -287,15 +287,16 @@ func _test_live_world_culling_lazy_enemies_chests_and_gate() -> void:
 	var spawned_enemies := get_tree().get_nodes_in_group("enemies").size()
 	assert_true(spawned_enemies < 15, "Lazy enemy spawning avoids spawning all 71 enemies at startup (live=%d)" % spawned_enemies)
 
-	# 2. Verify Gold Chest Lid Fix (chest_gold_lid)!
+	# 2. Verify Gold Chest Lid Fix & Post-Collection Empty Swap!
 	var gold_chest := world.room_nodes["room_04_armory"].find_children("*", "TreasureChest", false, false)[0] as TreasureChest
 	assert_true(gold_chest != null and gold_chest.is_gold_chest, "Act I Armory Gold Chest exists")
 	assert_true(gold_chest._lid_node != null, "Gold Chest found chest_gold_lid node (lid animation fixed!)")
+	assert_true(gold_chest.get_interact_prompt().ends_with("Open"), "Chest prompt is clean 1-word Open")
 
 	# 3. Verify 5-Sub-Boss Final Boss Gate (door_11_12)
 	var final_door := world.doors_by_id.get("door_11_12") as DoorGate
 	assert_true(final_door != null and final_door.locked_by_mechanism and not final_door.is_open, "Final Boss Gate (door_11_12) starts sealed by 5 Sub-Bosses")
-	assert_true(final_door.get_interact_prompt().contains("0 / 5"), "Final Boss Gate prompt displays 0 / 5 progress")
+	assert_true(final_door.get_interact_prompt().contains("0/5"), "Final Boss Gate prompt displays 0/5 progress")
 	GameManager.necrolord_defeated_flag = true
 	GameManager.frost_lich_defeated_flag = true
 	GameManager.forge_golem_defeated_flag = true
@@ -306,15 +307,52 @@ func _test_live_world_culling_lazy_enemies_chests_and_gate() -> void:
 	GameManager.notify_sub_boss_defeated()
 	assert_true(final_door.is_open and not final_door.locked_by_mechanism, "Final Boss Gate automatically unseals at 5 / 5 Sub-Bosses!")
 
-	# 4. Verify v4.1 Clean HUD, 0 Lore Books, 7-Button Android Controls, Shrine Teleport Map & Eldrin Shop
+	# 4. Verify v4.2 Bugfixes: Shield/Sword Separation, 3D Aegis Dome, Android Size Sliders, Zoomable Map!
 	var lore_books := world.find_children("*", "LoreTomePedestal", true, false)
 	assert_eq(lore_books.size(), 0, "All 20 leftover Lore Book pedestals removed")
 	assert_true(session.hud.root_ctrl.find_child("DesktopQuestBtn", true, false) != null, "Desktop HUD has Quest Scroll Icon button")
 	var goal_card := session.hud.root_ctrl.find_child("GoalCard", true, false) as Control
-	assert_true(goal_card != null and not goal_card.visible, "Noisy yellow GoalCard hidden in Campaign HUD")
+	assert_true(goal_card != null and not goal_card.visible, "Noisy right-side GoalCard permanently hidden in v4.2")
+	assert_true(session.hud.root_ctrl.find_child("ToastFeed", true, false) == null, "Left-side ToastFeed wall removed in v4.2")
+	assert_true(session.hud.root_ctrl.find_child("TopNoticePill", true, false) != null, "Sleek top-center notice pill present")
 	assert_true(session.hud.touch_controls.find_child("QuestBtn", true, false) != null, "Android TouchControls has Quest Icon button")
 	var tc_cluster := session.hud.touch_controls.find_child("ActionCluster", true, false)
 	assert_eq(tc_cluster.get_child_count(), 7, "Android combat cluster has exactly 7 clean ARPG buttons (Attack, Jump, 4 Skills, Heal)")
+
+	# Buying Epic Armor must NEVER unlock or auto-equip Epic Sword!
+	GameManager.reset_new_game(4200, "campaign")
+	GameManager.add_gold(600)
+	assert_true(GameManager.purchase_armor("epic_armor"), "Purchased Epic Armor cleanly")
+	assert_eq(GameManager.equipment.equipped_armor_id, "epic_armor", "Wearing Epic Armor")
+	assert_eq(GameManager.equipped_weapon_id, "common_sword", "Buying Epic Armor NEVER equips Epic Sword")
+	assert_true(not GameManager.unlocked_weapons.has("epic_sword"), "Buying Epic Armor NEVER unlocks Epic Sword")
+	var spk_sh := player.knight_model.find_child("Spike_Shield", true, false) as Node3D
+	var sw_1h := player.knight_model.find_child("1H_Sword", true, false) as Node3D
+	var sw_2h := player.knight_model.find_child("2H_Sword", true, false) as Node3D
+	assert_true(spk_sh != null and spk_sh.visible, "Epic Armor equips Spike Shield visually")
+	assert_true(sw_1h != null and sw_1h.visible and (sw_2h == null or not sw_2h.visible), "Common Sword stays equipped visually when buying Epic Armor")
+
+	# Shield Skill [3] triggers Block_Attack + shows 3D Aegis Dome!
+	assert_true(player.aegis_dome != null and not player.aegis_dome.visible, "3D Aegis Dome starts hidden")
+	GameManager.player_mana = GameManager.get_max_mana()
+	GameManager.skill_cooldowns = [0.0, 0.0, 0.0, 0.0]
+	assert_true(player.try_cast_skill(2), "Cast Shield Skill [3] (Aegis Frost-Nova)")
+	player._update_aegis_dome(0.05)
+	assert_eq(player._current_anim, "Block_Attack", "Shield Skill plays punchy Block_Attack shield slam animation")
+	assert_true(player.aegis_dome.visible, "3D Cyan Aegis Energy Dome becomes visible on Shield Skill cast!")
+
+	# Verify Android Control Size & Text Size scaling + Zoomable Map
+	assert_true(SaveManager.android_control_scale >= 1.20, "Default Android control scale is boosted (>= 1.20x)")
+	var base_fs := UITheme.fs(15)
+	SaveManager.ui_text_scale = 1.30
+	assert_true(UITheme.fs(15) > base_fs, "UITheme.fs() scales dynamically with ui_text_scale")
+	SaveManager.ui_text_scale = 1.0
+	session.full_map.open_map(false)
+	var mc := session.full_map._map_canvas
+	var z0 := mc.zoom_level
+	mc.zoom_by(1.35)
+	assert_true(mc.zoom_level > z0 + 0.1, "FullMapOverlay supports zooming in")
+	session.full_map.close_map()
 
 	# Verify Difficulty Modes (Easy / Hard / Hell)
 	GameManager.set_difficulty_mode("easy")
@@ -372,9 +410,12 @@ func _test_endless_abyss_and_boss_rush() -> void:
 		await get_tree().physics_frame
 	assert_eq(BossRushController.TOTAL_ROUNDS, 6, "Boss Rush has 6 Boss Rounds")
 	assert_true(GameManager.player_hp >= GameManager.get_max_hp() - 0.1, "Boss Rush retry restores full player HP (no 0 HP bug)")
+	assert_true(not GameManager.unlocked_weapons.has("epic_sword"), "Boss Rush no longer silently unlocks unbought Epic Sword")
 	assert_true(rush.current_boss is CryptNecrolord, "Round 1 spawns Crypt Necrolord")
 	var mm := rush.hud.root_ctrl.find_child("MinimapPanel", true, false) as Control
 	assert_true(mm != null and not mm.visible, "Empty circular Minimap hidden in Boss Rush")
+	var rush_goal := rush.hud.root_ctrl.find_child("GoalCard", true, false) as Control
+	assert_true(rush_goal != null and not rush_goal.visible, "Annoying right-side yellow GoalCard hidden in Boss Rush too")
 	rush.menus.open_victory()
 	var ng_btn := rush.menus.victory_panel.find_child("NGPlusBtn", true, false) as Control
 	var dev_lbl := rush.menus.victory_panel.find_child("DevCreditLabel", true, false) as Label
