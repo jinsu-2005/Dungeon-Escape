@@ -707,7 +707,11 @@ class DungeonMinimap extends Control:
 			var col := Color(biome_col.r * 0.42, biome_col.g * 0.42, biome_col.b * 0.45, 0.70)
 			var border_c := Color(0.58, 0.62, 0.74, 0.52)
 
-			if is_boss:
+			var boss_beaten := is_boss and DungeonData.is_boss_room_defeated(rid)
+			if boss_beaten:
+				col = Color(0.20, 0.72, 0.42, 0.94)
+				border_c = Color(0.56, 1.0, 0.68, 0.95)
+			elif is_boss:
 				col = Color(0.92, 0.22, 0.20, 0.95) if disc else Color(0.56, 0.16, 0.18, 0.80)
 				border_c = Color(1.0, 0.58, 0.48, 0.88)
 			elif is_shrine:

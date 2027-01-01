@@ -150,7 +150,7 @@ func _on_room_hovered(rid: String) -> void:
 	elif DungeonData.WAYSTONE_ROOMS.has(rid) and bool(GameManager.unlocked_waystones.get(rid, false)):
 		tag = "Shrine — Tap to Travel!" if SaveManager.is_android_platform() else "Shrine — Click to Fast Travel!"
 	elif str(r.get("beat_type", "")) in ["climax", "miniboss"]:
-		tag = "Boss Arena"
+		tag = "Boss Defeated ✓" if DungeonData.is_boss_room_defeated(rid) else "Boss Arena"
 	elif bool(GameManager.cleared_rooms.get(rid, false)):
 		tag = "Cleared"
 	elif bool(GameManager.discovered_rooms.get(rid, false)):
@@ -283,7 +283,11 @@ class FullDungeonMapCanvas extends Control:
 			var border_col := Color(0.55, 0.60, 0.72, 0.48)
 			var border_w := 1.1
 
-			if is_boss:
+			var boss_beaten := is_boss and DungeonData.is_boss_room_defeated(rid)
+			if boss_beaten:
+				fill_col = Color(0.20, 0.72, 0.42, 0.94)
+				border_col = Color(0.56, 1.0, 0.68, 0.95)
+			elif is_boss:
 				fill_col = Color(0.90, 0.22, 0.20, 0.95) if disc else Color(0.54, 0.16, 0.18, 0.78)
 				border_col = Color(1.0, 0.58, 0.48, 0.90)
 			elif is_shrine:
@@ -315,8 +319,15 @@ class FullDungeonMapCanvas extends Control:
 				])
 				draw_colored_polygon(pts, Color(0.75, 1.0, 1.0) if disc else Color(0.42, 0.82, 0.92))
 
-			# Boss Red/Gold Crown Icon
-			if is_boss:
+			# Boss Crown Icon (or Green Checkmark once defeated!)
+			if boss_beaten:
+				var ck := PackedVector2Array([
+					center + Vector2(-5.5, 0.5),
+					center + Vector2(-1.5, 4.5),
+					center + Vector2(6.0, -4.5),
+				])
+				draw_polyline(ck, Color(0.88, 1.0, 0.90), 2.8)
+			elif is_boss:
 				var cw := minf(8.5, rect.size.x * 0.32)
 				var ch := minf(6.5, rect.size.y * 0.28)
 				var crown := PackedVector2Array([

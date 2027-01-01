@@ -57,7 +57,7 @@ var familiar: ArcaneFamiliar
 var slash_vfx: MeshInstance3D
 var lock_reticle: MeshInstance3D
 var tempest_ring: MeshInstance3D
-var _guide_chevron: MeshInstance3D
+var _last_interact_prompt: String = ""
 var _guide_bob_t: float = 0.0
 
 var ice_surface_contacts: int = 0
@@ -259,24 +259,6 @@ func _build_rig() -> void:
 	cam_holder.add_child(camera)
 	_cam_rest_pos = Vector3.ZERO
 	_apply_camera_rotation()
-
-	# Glowing 3D Floor Guide Chevron pointing toward the next objective doorway
-	_guide_chevron = MeshInstance3D.new()
-	_guide_chevron.name = "FloorGuideChevron"
-	var prism := PrismMesh.new()
-	prism.size = Vector3(0.34, 0.52, 0.08)
-	var gmat := StandardMaterial3D.new()
-	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gmat.albedo_color = Color(1.0, 0.86, 0.30, 0.85)
-	gmat.emission_enabled = true
-	gmat.emission = Color(1.0, 0.80, 0.22)
-	gmat.emission_energy_multiplier = 2.4
-	prism.material = gmat
-	_guide_chevron.mesh = prism
-	_guide_chevron.top_level = true
-	_guide_chevron.visible = false
-	add_child(_guide_chevron)
 
 	interact_area = Area3D.new()
 	interact_area.name = "InteractSensor"
@@ -556,7 +538,6 @@ func _process(delta: float) -> void:
 	_update_camera_shake()
 	_update_lock_on(delta)
 	_update_dynamic_camera(delta)
-	_update_floor_guide_chevron(delta)
 	if not controls_enabled or state == State.DEAD:
 		return
 	var rx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
@@ -583,30 +564,6 @@ func _update_dynamic_camera(delta: float) -> void:
 	if controls_enabled and spring_arm.get_hit_length() < 2.4:
 		_cam_pitch = lerpf(_cam_pitch, deg_to_rad(-34.0), minf(1.0, 3.8 * delta))
 		_apply_camera_rotation()
-
-
-func _update_floor_guide_chevron(delta: float) -> void:
-	if _guide_chevron == null:
-		return
-	if GameManager.game_mode != "campaign" or state == State.DEAD:
-		_guide_chevron.visible = false
-		return
-	var step := DungeonData.get_wayfinder_step(GameManager.current_room_id)
-	if step.is_empty() or bool(step.get("at_goal", false)):
-		_guide_chevron.visible = false
-		return
-	var target_pos: Vector3 = step.get("world_target", Vector3.ZERO)
-	var to_t := target_pos - global_position
-	to_t.y = 0.0
-	if to_t.length() < 2.2:
-		_guide_chevron.visible = false
-		return
-	var dir := to_t.normalized()
-	_guide_bob_t += delta * 4.5
-	_guide_chevron.visible = true
-	_guide_chevron.global_position = global_position + dir * 1.48 + Vector3(0.0, 0.22 + sin(_guide_bob_t) * 0.05, 0.0)
-	var yaw := atan2(dir.x, dir.z)
-	_guide_chevron.rotation = Vector3(deg_to_rad(90.0), yaw, 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -1490,7 +1447,9 @@ func _update_interactable_prompt() -> void:
 	var prompt := ""
 	if best != null and best.has_method("get_interact_prompt"):
 		prompt = best.get_interact_prompt()
-	GameManager.interact_prompt_changed.emit(prompt)
+	if prompt != _last_interact_prompt:
+		_last_interact_prompt = prompt
+		GameManager.interact_prompt_changed.emit(prompt)
 
 
 func _spend_stamina(amount: float) -> void:

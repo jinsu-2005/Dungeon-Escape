@@ -69,8 +69,19 @@ func _ready() -> void:
 	if not required_key_id.is_empty() or locked_by_mechanism:
 		_build_lock_indicator()
 
+	if door_id == "door_11_12":
+		GameManager.sub_boss_seals_updated.connect(_on_sub_boss_seals_updated)
+		if GameManager.are_all_sub_bosses_defeated():
+			locked_by_mechanism = false
+			_apply_open_instant()
+
 	if start_open or GameManager.unlocked_doors.get(door_id, false):
 		_apply_open_instant()
+
+
+func _on_sub_boss_seals_updated(count: int, total: int) -> void:
+	if door_id == "door_11_12" and count >= total and locked_by_mechanism:
+		unlock_from_mechanism()
 
 
 func _build_lock_indicator() -> void:
@@ -113,6 +124,8 @@ func get_interact_prompt() -> String:
 	if is_open:
 		return ""
 	if locked_by_mechanism:
+		if door_id == "door_11_12":
+			return "Sealed — Beat Sub-Bosses (%d / %d)" % [GameManager.get_sub_bosses_defeated_count(), GameManager.SUB_BOSS_TOTAL]
 		return "Locked — %s" % mechanism_hint
 	if not required_key_id.is_empty():
 		if GameManager.has_key(required_key_id):
@@ -126,7 +139,10 @@ func interact(_player: Node) -> void:
 		return
 	if locked_by_mechanism:
 		AudioManager.play_sfx("door_locked", 0.08)
-		GameManager.toast_requested.emit(mechanism_hint, Color(0.95, 0.65, 0.30))
+		if door_id == "door_11_12":
+			GameManager.toast_requested.emit("Beat all 5 Sub-Bosses first (%d / 5 done)!" % GameManager.get_sub_bosses_defeated_count(), Color(1.0, 0.65, 0.28))
+		else:
+			GameManager.toast_requested.emit(mechanism_hint, Color(0.95, 0.65, 0.30))
 		return
 	if not required_key_id.is_empty() and not GameManager.has_key(required_key_id):
 		AudioManager.play_sfx("door_locked", 0.08)
@@ -159,6 +175,7 @@ func open_door(play_fx: bool = true) -> void:
 	if _lock_light:
 		_lock_light.visible = false
 	door_opened.emit(door_id)
+	GameManager.request_autosave()
 
 
 func _apply_open_instant() -> void:

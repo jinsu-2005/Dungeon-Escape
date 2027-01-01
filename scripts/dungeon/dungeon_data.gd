@@ -11,6 +11,14 @@ const TILE_SIZE := 4.0
 #   Act V   (Section 5, Rooms 27-36): The Abyssal Forge (West Wing, x: -28..-9)
 #   Act VI  (Section 6, Rooms 37-44): The Blighted Mire (South Wing, z: 3..13)
 #   Act VII (Section 7, Rooms 45-52): The Astral Citadel (North-East Wing, x: 11..23, z: -32..-20)
+const SUB_BOSS_ROOMS: Array[String] = [
+	"room_13_ossuary_vault",
+	"room_26_throne_of_permafrost",
+	"room_36_core_crucible",
+	"room_44_matriarch_bog",
+	"room_52_astral_sanctum",
+]
+
 const WAYSTONE_ROOMS: Dictionary = {
 	"room_01_entrance": "Act I — Sunken Entry",
 	"room_07_shrine": "Act II — Shrine of Iron",
@@ -194,7 +202,7 @@ const ROOMS: Dictionary = {
 		"grants": [],
 		"exits": [
 			{"to": "room_10_puzzle", "needs": ""},
-			{"to": "room_12_boss_arena", "needs": ""},
+			{"to": "room_12_boss_arena", "needs": "five_boss_seals"},
 			{"to": "room_14_molten_bridge", "needs": ""},
 			{"to": "room_16_hall_of_champions", "needs": ""},
 		],
@@ -791,7 +799,7 @@ const DOORS: Array[Dictionary] = [
 	{"id": "door_07_09", "orient": "H", "gx": 5, "gz": -8, "key": "", "key_name": "", "mech": true, "hint": "Sealed — Look for a hidden lever in the Shrine of Iron."},
 	{"id": "door_05_10", "orient": "H", "gx": 2, "gz": -8, "key": "crypt_key", "key_name": "Crypt Key", "mech": false, "hint": ""},
 	{"id": "door_10_11", "orient": "H", "gx": 1, "gz": -12, "key": "", "key_name": "", "mech": true, "hint": "Step on BOTH Runic Pressure Plates in this chamber to unseal."},
-	{"id": "door_11_12", "orient": "H", "gx": 1, "gz": -15, "key": "", "key_name": "", "mech": false, "hint": ""},
+	{"id": "door_11_12", "orient": "H", "gx": 1, "gz": -15, "key": "", "key_name": "", "mech": true, "hint": "Sealed — Defeat all 5 Sub-Bosses to unseal the Final Boss Gate!"},
 	{"id": "door_08_13", "orient": "V", "gx": -5, "gz": -10, "key": "", "key_name": "", "mech": false, "hint": ""},
 	{"id": "door_11_14", "orient": "V", "gx": -1, "gz": -14, "key": "", "key_name": "", "mech": false, "hint": ""},
 	{"id": "door_14_15", "orient": "V", "gx": -5, "gz": -14, "key": "", "key_name": "", "mech": false, "hint": ""},
@@ -869,6 +877,26 @@ static func room_center_world(room_id: String) -> Vector3:
 	return Vector3(cx, 0.1, cz)
 
 
+static func is_boss_room_defeated(rid: String) -> bool:
+	if not is_instance_valid(GameManager):
+		return false
+	match rid:
+		"room_13_ossuary_vault":
+			return GameManager.necrolord_defeated_flag
+		"room_26_throne_of_permafrost":
+			return GameManager.frost_lich_defeated_flag
+		"room_36_core_crucible":
+			return GameManager.forge_golem_defeated_flag
+		"room_44_matriarch_bog":
+			return GameManager.matriarch_defeated_flag
+		"room_52_astral_sanctum":
+			return GameManager.astral_seraph_defeated_flag
+		"room_12_boss_arena":
+			return GameManager.boss_defeated_flag
+		_:
+			return false
+
+
 static func goal_reachable(start_room: String, goal_room: String) -> bool:
 	var pending: Array[Dictionary] = [{"room": start_room, "keys": {}}]
 	var visited: Dictionary = {}
@@ -879,6 +907,14 @@ static func goal_reachable(start_room: String, goal_room: String) -> bool:
 		var info: Dictionary = ROOMS.get(room, {})
 		for g in info.get("grants", []):
 			have[str(g)] = true
+		if SUB_BOSS_ROOMS.has(room):
+			have["seal_" + room] = true
+			var seals := 0
+			for sb_rid: String in SUB_BOSS_ROOMS:
+				if have.has("seal_" + sb_rid):
+					seals += 1
+			if seals >= SUB_BOSS_ROOMS.size():
+				have["five_boss_seals"] = true
 		var key_names := PackedStringArray()
 		for k in have.keys():
 			key_names.append(str(k))
@@ -965,26 +1001,6 @@ static func find_bfs_path(from_room: String, to_room: String) -> Array[String]:
 
 
 static func get_active_goal_info() -> Dictionary:
-	# Priority 1: Active tracked quest with a specific destination room
-	if is_instance_valid(GameManager) and GameManager.quests != null:
-		var qid := GameManager.quests.active_tracked_quest_id
-		if GameManager.quests.get_quest_state(qid) == "active":
-			var q: Dictionary = QuestSystem.QUEST_DB.get(qid, {})
-			var otype: String = str(q.get("objective_type", ""))
-			var tid: String = str(q.get("target_id", ""))
-			if otype == "visit_room" and ROOMS.has(tid):
-				return {"goal_room": tid, "goal_title": str(q.get("title", "Explore"))}
-			match tid:
-				"frost_lich_sovereign":
-					return {"goal_room": "room_26_throne_of_permafrost", "goal_title": "Beat Frost Lich"}
-				"infernal_forge_golem":
-					return {"goal_room": "room_36_core_crucible", "goal_title": "Beat Forge Golem"}
-				"blighted_matriarch":
-					return {"goal_room": "room_44_matriarch_bog", "goal_title": "Beat Matriarch"}
-				"astral_seraph":
-					return {"goal_room": "room_52_astral_sanctum", "goal_title": "Beat Astral Seraph"}
-
-	# Priority 2: Main escape campaign milestones in clear, simple English
 	if is_instance_valid(GameManager):
 		if not GameManager.has_key("bronze_key") and not GameManager.unlocked_doors.get("door_02_05", false):
 			return {"goal_room": "room_04_armory", "goal_title": "Get Bronze Key"}
@@ -992,6 +1008,14 @@ static func get_active_goal_info() -> Dictionary:
 			return {"goal_room": "room_08_stalkers_lair", "goal_title": "Get Crypt Key"}
 		if not GameManager.unlocked_doors.get("door_10_11", false):
 			return {"goal_room": "room_10_puzzle", "goal_title": "Step on 2 Plates"}
+		var sub_done := GameManager.get_sub_bosses_defeated_count()
+		if sub_done < GameManager.SUB_BOSS_TOTAL:
+			var next_boss_room := "room_13_ossuary_vault"
+			for sb_rid: String in SUB_BOSS_ROOMS:
+				if not is_boss_room_defeated(sb_rid):
+					next_boss_room = sb_rid
+					break
+			return {"goal_room": next_boss_room, "goal_title": "Sub-Bosses: %d / %d" % [sub_done, GameManager.SUB_BOSS_TOTAL]}
 		if not GameManager.boss_defeated_flag:
 			return {"goal_room": "room_12_boss_arena", "goal_title": "Beat Obsidian Warden"}
 		return {"goal_room": "room_12_boss_arena", "goal_title": "Enter Escape Portal!"}

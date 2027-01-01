@@ -412,7 +412,7 @@ func _add_torch(rid: String, pos: Vector3, rot_y: float = 0.0, brazier: bool = f
 	(room_lights[rid] as Array).append(t)
 
 
-func _add_chest(rid: String, cid: String, pos: Vector3, rot_y: float, is_gold: bool, gold_amt: int, cons_id: String = "health_potion", cons_cnt: int = 1, key_id: String = "", key_name: String = "", weap_id: String = "") -> void:
+func _add_chest(rid: String, cid: String, pos: Vector3, rot_y: float, is_gold: bool, gold_amt: int, cons_id: String = "health_potion", cons_cnt: int = 1, key_id: String = "", key_name: String = "", weap_id: String = "", armor_id: String = "") -> void:
 	var c := TreasureChest.new()
 	c.chest_id = cid
 	c.is_gold_chest = is_gold
@@ -422,6 +422,7 @@ func _add_chest(rid: String, cid: String, pos: Vector3, rot_y: float, is_gold: b
 	c.grant_key_id = key_id
 	c.grant_key_name = key_name
 	c.grant_weapon_id = weap_id
+	c.grant_armor_id = armor_id
 	c.position = pos
 	c.rotation_degrees.y = rot_y
 	(room_nodes[rid] as Node3D).add_child(c)
@@ -523,12 +524,12 @@ func _add_toxic_mire_pool(rid: String, center_pos: Vector3, sz: Vector2) -> void
 	parent.add_child(area)
 	area.body_entered.connect(func(body: Node3D) -> void:
 		if body is PlayerController and _mire_hit_cooldown <= 0.0:
-			_mire_hit_cooldown = 0.90
+			_mire_hit_cooldown = 1.35
 			var pc := body as PlayerController
 			if not GameManager.equipment.is_poison_immune():
-				pc.take_damage(12.0, center_pos, 3.0)
+				pc.take_damage(7.0, center_pos, 2.5)
 				if pc.status != null:
-					pc.status.apply_status("poison", 14.0, -1.0, 1, false)
+					pc.status.apply_status("poison", 8.0, -1.0, 1, false)
 	)
 
 
@@ -801,7 +802,7 @@ func _build_room_contents() -> void:
 	_add_spike_trap("room_03_trap_hall", Vector3(-6.0, 0.02, 4.0), 0.0)
 	_add_spike_trap("room_03_trap_hall", Vector3(-8.4, 0.02, 4.0), 1.2)
 	_add_spike_trap("room_03_trap_hall", Vector3(-8.0, 0.02, 1.4), 2.1)
-	_add_chest("room_03_trap_hall", "chest_r03_trap", Vector3(-12.2, 0.0, 4.2), 90.0, false, 45, "ironbark_elixir", 1)
+	_add_chest("room_03_trap_hall", "chest_r03_trap", Vector3(-12.2, 0.0, 4.2), 90.0, false, 45, "shield_potion", 1)
 	_spawn_enemy("room_03_trap_hall", "slime", Vector3(-10.2, 0.1, 6.2))
 	_spawn_enemy("room_03_trap_hall", "slime", Vector3(-6.5, 0.1, 7.0))
 
@@ -810,7 +811,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_04_armory", Vector3(-5.0, 0.0, -6.0), 0.0, true, Color(1.0, 0.72, 0.30), 3.0, 13.0)
 	_inst("res://assets/models/props/table_long.glb", r4, Vector3(-11.5, 0.0, -9.5), 90.0)
 	_inst("res://assets/models/dungeon/banner_patternA_yellow.glb", r4, Vector3(-8.0, 1.35, -17.45), 0.0)
-	_add_chest("room_04_armory", "chest_r04_armory", Vector3(-8.0, 0.0, -15.6), 0.0, true, 55, "stamina_tonic", 1, "bronze_key", "Bronze Key", "battleaxe")
+	_add_chest("room_04_armory", "chest_r04_armory", Vector3(-8.0, 0.0, -15.6), 0.0, true, 55, "health_potion", 2, "bronze_key", "Bronze Key", "rare_sword")
 	_add_lore_pedestal("room_04_armory", "tome_03_armory", Vector3(-11.6, 0.0, -12.6))
 	_add_breakable("room_04_armory", Vector3(-4.4, 0.0, -15.2), "crate")
 	_add_breakable("room_04_armory", Vector3(-12.2, 0.0, -5.2), "barrel")
@@ -838,7 +839,7 @@ func _build_room_contents() -> void:
 	_add_spike_trap("room_06_spike_gauntlet", Vector3(-10.0, 0.02, -24.5), 0.9)
 	_add_spike_trap("room_06_spike_gauntlet", Vector3(-10.0, 0.02, -27.5), 1.8)
 	_add_spike_trap("room_06_spike_gauntlet", Vector3(-13.0, 0.02, -27.5), 2.5)
-	_add_chest("room_06_spike_gauntlet", "chest_r06_gauntlet", Vector3(-15.5, 0.0, -22.0), 90.0, false, 50, "fury_draught", 1)
+	_add_chest("room_06_spike_gauntlet", "chest_r06_gauntlet", Vector3(-15.5, 0.0, -22.0), 90.0, false, 50, "power_potion", 1)
 	_add_lore_pedestal("room_06_spike_gauntlet", "tome_04_crypts", Vector3(-15.2, 0.0, -29.8))
 	_spawn_enemy("room_06_spike_gauntlet", "rogue", Vector3(-12.5, 0.1, -24.5))
 	_spawn_enemy("room_06_spike_gauntlet", "rogue", Vector3(-8.5, 0.1, -29.5))
@@ -884,9 +885,8 @@ func _build_room_contents() -> void:
 	_add_torch("room_09_secret_reliquary", Vector3(17.5, 0.0, -45.5), 0.0, true, Color(1.0, 0.82, 0.28), 3.4, 14.0)
 	_add_torch("room_09_secret_reliquary", Vector3(22.5, 0.0, -45.5), 0.0, true, Color(1.0, 0.82, 0.28), 3.4, 14.0)
 	_inst("res://assets/models/dungeon/banner_patternA_yellow.glb", r9, Vector3(20.0, 1.35, -49.45), 0.0)
-	_add_chest("room_09_secret_reliquary", "chest_r09_gold_a", Vector3(18.0, 0.0, -47.0), 0.0, true, 90, "fury_draught", 1)
-	_add_chest("room_09_secret_reliquary", "chest_r09_gold_b", Vector3(22.0, 0.0, -47.0), 0.0, true, 85, "ironbark_elixir", 2)
-	_add_gear_pickup("room_09_secret_reliquary", "armor", "vanguard_cuirass", "rare", Vector3(20.0, 0.45, -45.0))
+	_add_chest("room_09_secret_reliquary", "chest_r09_gold_a", Vector3(18.0, 0.0, -47.0), 0.0, true, 90, "power_potion", 1, "", "", "", "rare_armor")
+	_add_chest("room_09_secret_reliquary", "chest_r09_gold_b", Vector3(22.0, 0.0, -47.0), 0.0, true, 85, "shield_potion", 2)
 	_spawn_enemy("room_09_secret_reliquary", "slime", Vector3(20.0, 0.1, -42.0))
 	_spawn_enemy("room_09_secret_reliquary", "warrior", Vector3(19.5, 0.1, -44.5))
 
@@ -944,7 +944,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_13_ossuary_vault", Vector3(-21.5, 0.0, -46.0), 0.0, true, Color(0.76, 0.28, 1.0), 3.6, 15.0)
 	_inst("res://assets/models/props/coffin_decorated.gltf", r13, Vector3(-30.8, 0.0, -45.8), 25.0)
 	_inst("res://assets/models/props/bone_A.gltf", r13, Vector3(-23.0, 0.0, -39.0), 15.0, 1.4)
-	_add_chest("room_13_ossuary_vault", "chest_r13_ossuary", Vector3(-32.2, 0.0, -42.0), 90.0, true, 90, "fury_draught", 1)
+	_add_chest("room_13_ossuary_vault", "chest_r13_ossuary", Vector3(-32.2, 0.0, -42.0), 90.0, true, 90, "power_potion", 2)
 	_add_lore_pedestal("room_13_ossuary_vault", "tome_05_ossuary", Vector3(-22.2, 0.0, -37.8))
 	_spawn_enemy("room_13_ossuary_vault", "necrolord", Vector3(-27.2, 0.1, -42.0))
 
@@ -962,7 +962,7 @@ func _build_room_contents() -> void:
 	_inst("res://assets/models/props/shelf_large.glb", r15, Vector3(-26.0, 0.0, -61.2), 0.0)
 	_inst("res://assets/models/props/shelf_small_candles.glb", r15, Vector3(-31.8, 0.0, -53.2), 90.0)
 	_inst("res://assets/models/props/table_long_decorated_A.glb", r15, Vector3(-26.0, 0.0, -55.0), 0.0)
-	_add_chest("room_15_alchemist_study", "chest_r15_study", Vector3(-28.0, 0.0, -59.5), 0.0, true, 85, "stamina_tonic", 2, "", "", "ember_staff")
+	_add_chest("room_15_alchemist_study", "chest_r15_study", Vector3(-28.0, 0.0, -59.5), 0.0, true, 85, "health_potion", 2, "", "", "epic_sword")
 	_add_lore_pedestal("room_15_alchemist_study", "tome_06_alchemist", Vector3(-22.2, 0.0, -59.2))
 	_spawn_enemy("room_15_alchemist_study", "necromancer", Vector3(-28.0, 0.1, -56.0))
 	_spawn_enemy("room_15_alchemist_study", "warrior", Vector3(-24.0, 0.1, -58.0))
@@ -1028,7 +1028,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_22_icicle_ambush", Vector3(68.0, 0.0, -46.5), 0.0, true, Color(0.36, 0.90, 1.0), 3.5, 16.0)
 	_add_ice_zone("room_22_icicle_ambush", Vector3(60.0, 0.04, -44.0), Vector2(18.0, 7.5))
 	_add_glacial_obelisk("room_22_icicle_ambush", Vector3(58.0, 0.0, -44.0))
-	_add_chest("room_22_icicle_ambush", "chest_r22_rime_key", Vector3(71.0, 0.0, -44.0), -90.0, true, 95, "stamina_tonic", 1, "rime_seal_key", "Rime Seal Key")
+	_add_chest("room_22_icicle_ambush", "chest_r22_rime_key", Vector3(71.0, 0.0, -44.0), -90.0, true, 95, "health_potion", 2, "rime_seal_key", "Rime Seal Key")
 	_spawn_enemy("room_22_icicle_ambush", "frost_wraith", Vector3(55.5, 0.1, -44.0))
 	_spawn_enemy("room_22_icicle_ambush", "shadow_assassin", Vector3(61.5, 0.1, -42.5))
 	_spawn_enemy("room_22_icicle_ambush", "plague_stalker", Vector3(65.0, 0.1, -45.5))
@@ -1070,9 +1070,7 @@ func _build_room_contents() -> void:
 	# Room 25: Hidden Cryo-Vault (x:19..21, z:-19..-16 -> center (80, 0, -70))
 	_add_torch("room_25_cryo_reliquary", Vector3(77.5, 0.0, -66.5), 0.0, true, Color(0.45, 0.96, 1.0), 3.6, 15.0)
 	_add_torch("room_25_cryo_reliquary", Vector3(82.5, 0.0, -73.5), 0.0, true, Color(0.45, 0.96, 1.0), 3.6, 15.0)
-	_add_chest("room_25_cryo_reliquary", "chest_r25_cryovault", Vector3(83.0, 0.0, -70.0), -90.0, true, 130, "fury_draught", 2)
-	_add_gear_pickup("room_25_cryo_reliquary", "armor", "glacial_cuirass", "epic", Vector3(80.0, 0.45, -72.0))
-	_add_gear_pickup("room_25_cryo_reliquary", "rune", "frost", "epic", Vector3(80.0, 0.45, -68.0))
+	_add_chest("room_25_cryo_reliquary", "chest_r25_cryovault", Vector3(83.0, 0.0, -70.0), -90.0, true, 130, "power_potion", 2, "", "", "epic_sword")
 
 	# Room 26: Throne of Permafrost — Act IV Boss Arena (x:22..27, z:-17..-12 -> center (98, 0, -58))
 	_add_pillar("room_26_throne_of_permafrost", Vector3(92.0, 0.0, -52.0), true)
@@ -1116,7 +1114,7 @@ func _build_room_contents() -> void:
 	# Room 30: Foundry Guardhouse (x:-12..-9, z:-12..-10 -> center (-42, 0, -44))
 	_add_torch("room_30_cinder_barracks", Vector3(-37.5, 0.0, -41.5), 0.0, true, Color(1.0, 0.44, 0.14), 3.3, 14.0)
 	_add_torch("room_30_cinder_barracks", Vector3(-46.5, 0.0, -46.5), 0.0, true, Color(1.0, 0.44, 0.14), 3.3, 14.0)
-	_add_chest("room_30_cinder_barracks", "chest_r30_guardhouse", Vector3(-37.0, 0.0, -46.5), -90.0, false, 80, "ironbark_elixir", 1)
+	_add_chest("room_30_cinder_barracks", "chest_r30_guardhouse", Vector3(-37.0, 0.0, -46.5), -90.0, false, 80, "shield_potion", 1)
 	_spawn_enemy("room_30_cinder_barracks", "cinder_juggernaut", Vector3(-42.0, 0.1, -44.0))
 	_spawn_enemy("room_30_cinder_barracks", "shadow_assassin", Vector3(-45.5, 0.1, -42.5))
 
@@ -1134,7 +1132,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_32_torin_smeltery", Vector3(-73.0, 0.0, -46.5), 0.0, true, Color(1.0, 0.50, 0.14), 3.8, 16.0)
 	_add_lava_strip("room_32_torin_smeltery", Vector3(-64.0, 0.06, -40.5), Vector2(16.0, 2.2))
 	_add_lore_pedestal("room_32_torin_smeltery", "tome_15_smeltery", Vector3(-55.0, 0.0, -46.8))
-	_add_chest("room_32_torin_smeltery", "chest_r32_foundry_key", Vector3(-74.5, 0.0, -44.0), 90.0, true, 110, "fury_draught", 2, "foundry_master_key", "Foundry Master Key", "heavy_arbalest")
+	_add_chest("room_32_torin_smeltery", "chest_r32_foundry_key", Vector3(-74.5, 0.0, -44.0), 90.0, true, 125, "power_potion", 2, "foundry_master_key", "Foundry Master Key")
 	_spawn_enemy("room_32_torin_smeltery", "cinder_juggernaut", Vector3(-62.0, 0.1, -44.0))
 	_spawn_enemy("room_32_torin_smeltery", "cinder_juggernaut", Vector3(-69.0, 0.1, -44.5))
 	_spawn_enemy("room_32_torin_smeltery", "crossbow", Vector3(-72.0, 0.1, -42.5))
@@ -1162,9 +1160,7 @@ func _build_room_contents() -> void:
 	# Room 34: Secret Hellforge Armory (x:-22..-20, z:-19..-16 -> center (-84, 0, -70))
 	_add_torch("room_34_obsidian_armory", Vector3(-81.5, 0.0, -66.5), 0.0, true, Color(1.0, 0.62, 0.18), 3.6, 15.0)
 	_add_torch("room_34_obsidian_armory", Vector3(-86.5, 0.0, -73.5), 0.0, true, Color(1.0, 0.62, 0.18), 3.6, 15.0)
-	_add_chest("room_34_obsidian_armory", "chest_r34_hellforge", Vector3(-87.0, 0.0, -70.0), 90.0, true, 145, "ironbark_elixir", 2)
-	_add_gear_pickup("room_34_obsidian_armory", "armor", "infernal_helm", "epic", Vector3(-84.0, 0.45, -72.0))
-	_add_gear_pickup("room_34_obsidian_armory", "rune", "ember", "epic", Vector3(-84.0, 0.45, -68.0))
+	_add_chest("room_34_obsidian_armory", "chest_r34_hellforge", Vector3(-87.0, 0.0, -70.0), 90.0, true, 145, "shield_potion", 2, "", "", "", "epic_armor")
 
 	# Room 35: Shrine of Embers (x:-22..-20, z:-15..-13 -> center (-84, 0, -56))
 	var r35 := room_nodes["room_35_crucible_approach"] as Node3D
@@ -1249,9 +1245,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_41_alchemists_grotto", Vector3(2.0, 0.0, 25.0), 0.0, true, Color(0.42, 0.98, 0.54), 3.6, 15.0)
 	_add_torch("room_41_alchemists_grotto", Vector3(10.0, 0.0, 31.0), 0.0, true, Color(0.42, 0.98, 0.54), 3.6, 15.0)
 	_inst("res://assets/models/props/plaque_candles.gltf", r41, Vector3(6.0, 0.0, 24.4), 0.0)
-	_add_chest("room_41_alchemists_grotto", "chest_r41_grotto", Vector3(11.0, 0.0, 28.0), -90.0, true, 145, "cleansing_elixir", 2)
-	_add_gear_pickup("room_41_alchemists_grotto", "armor", "blighted_cuirass", "epic", Vector3(6.0, 0.45, 29.5))
-	_add_gear_pickup("room_41_alchemists_grotto", "rune", "venom", "epic", Vector3(6.0, 0.45, 26.5))
+	_add_chest("room_41_alchemists_grotto", "chest_r41_grotto", Vector3(11.0, 0.0, 28.0), -90.0, true, 145, "health_potion", 3, "", "", "", "epic_armor")
 
 	# Room 42: Venom Aqueduct (x:-11..-8, z:6..8 -> center (-38, 0, 28)) — Mire Seal Key!
 	var r42 := room_nodes["room_42_venom_aqueduct"] as Node3D
@@ -1260,7 +1254,7 @@ func _build_room_contents() -> void:
 	_inst("res://assets/models/props/fence_gate.gltf", r42, Vector3(-43.0, 0.0, 25.0), 90.0)
 	_add_toxic_mire_pool("room_42_venom_aqueduct", Vector3(-38.0, 0.04, 28.0), Vector2(10.0, 4.2))
 	_add_plague_cauldron("room_42_venom_aqueduct", Vector3(-36.5, 0.0, 26.0))
-	_add_chest("room_42_venom_aqueduct", "chest_r42_mire_key", Vector3(-42.8, 0.0, 28.0), 90.0, true, 120, "cleansing_elixir", 2, "mire_seal_key", "Mire Seal Key")
+	_add_chest("room_42_venom_aqueduct", "chest_r42_mire_key", Vector3(-42.8, 0.0, 28.0), 90.0, true, 120, "health_potion", 2, "mire_seal_key", "Mire Seal Key")
 	_spawn_enemy("room_42_venom_aqueduct", "swamp_behemoth", Vector3(-39.0, 0.1, 28.5))
 	_spawn_enemy("room_42_venom_aqueduct", "blighted_alchemist", Vector3(-41.5, 0.1, 30.2))
 
@@ -1275,7 +1269,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_43_shrine_of_blight", Vector3(-34.5, 0.0, 37.2), 0.0, true, Color(0.36, 0.98, 0.48), 3.6, 15.0)
 	_add_torch("room_43_shrine_of_blight", Vector3(-41.5, 0.0, 37.2), 0.0, true, Color(0.36, 0.98, 0.48), 3.6, 15.0)
 	_add_lore_pedestal("room_43_shrine_of_blight", "tome_18_cauldron_rite", Vector3(-41.5, 0.0, 42.5))
-	_add_chest("room_43_shrine_of_blight", "chest_r43_prematriarch", Vector3(-38.0, 0.0, 36.8), 0.0, true, 95, "cleansing_elixir", 2)
+	_add_chest("room_43_shrine_of_blight", "chest_r43_prematriarch", Vector3(-38.0, 0.0, 36.8), 0.0, true, 95, "health_potion", 3)
 
 	# Room 44: The Matriarch's Bog — Act VI Boss Arena (x:-16..-12, z:8..13 -> center (-56, 0, 42))
 	var r44 := room_nodes["room_44_matriarch_bog"] as Node3D
@@ -1340,15 +1334,13 @@ func _build_room_contents() -> void:
 	# Room 49: Starlight Reliquary (x:19..21, z:-26..-23 -> center (80, 0, -98))
 	_add_torch("room_49_star_reliquary", Vector3(77.5, 0.0, -94.5), 0.0, true, Color(1.0, 0.88, 0.44), 3.8, 16.0)
 	_add_torch("room_49_star_reliquary", Vector3(82.5, 0.0, -101.5), 0.0, true, Color(1.0, 0.88, 0.44), 3.8, 16.0)
-	_add_chest("room_49_star_reliquary", "chest_r49_reliquary", Vector3(83.2, 0.0, -98.0), -90.0, true, 180, "overdrive_draft", 2)
-	_add_gear_pickup("room_49_star_reliquary", "armor", "seraph_cuirass", "mythic", Vector3(80.0, 0.45, -100.0))
-	_add_gear_pickup("room_49_star_reliquary", "rune", "fortune", "mythic", Vector3(80.0, 0.45, -96.0))
+	_add_chest("room_49_star_reliquary", "chest_r49_reliquary", Vector3(83.2, 0.0, -98.0), -90.0, true, 180, "power_potion", 2, "", "", "legendary_sword")
 
 	# Room 50: Gallery of the Void (x:11..14, z:-30..-27 -> center (50, 0, -114)) — Astral Cipher Key!
 	_add_torch("room_50_void_gallery", Vector3(45.5, 0.0, -110.0), 0.0, true, Color(0.64, 0.54, 1.0), 3.6, 16.0)
 	_add_torch("room_50_void_gallery", Vector3(54.5, 0.0, -118.0), 0.0, true, Color(0.64, 0.54, 1.0), 3.6, 16.0)
 	_add_void_laser("room_50_void_gallery", Vector3(50.0, 0.0, -114.0), 4.8, 1.2, 1.2)
-	_add_chest("room_50_void_gallery", "chest_r50_astral_key", Vector3(45.5, 0.0, -118.5), 45.0, true, 150, "overdrive_draft", 2, "astral_cipher_key", "Astral Cipher Key")
+	_add_chest("room_50_void_gallery", "chest_r50_astral_key", Vector3(45.5, 0.0, -118.5), 45.0, true, 150, "shield_potion", 2, "astral_cipher_key", "Astral Cipher Key", "", "legendary_armor")
 	_spawn_enemy("room_50_void_gallery", "astral_sentinel", Vector3(47.5, 0.1, -112.5))
 	_spawn_enemy("room_50_void_gallery", "astral_sentinel", Vector3(52.5, 0.1, -116.0))
 	_spawn_enemy("room_50_void_gallery", "void_weaver", Vector3(50.0, 0.1, -117.5))
@@ -1364,7 +1356,7 @@ func _build_room_contents() -> void:
 	_add_torch("room_51_shrine_of_stars", Vector3(61.0, 0.0, -110.5), 0.0, true, Color(0.72, 0.90, 1.0), 3.8, 16.0)
 	_add_torch("room_51_shrine_of_stars", Vector3(67.0, 0.0, -110.5), 0.0, true, Color(0.72, 0.90, 1.0), 3.8, 16.0)
 	_add_lore_pedestal("room_51_shrine_of_stars", "tome_20_seraph_oath", Vector3(67.2, 0.0, -117.2))
-	_add_chest("room_51_shrine_of_stars", "chest_r51_preseraph", Vector3(64.0, 0.0, -110.0), 180.0, true, 120, "overdrive_draft", 2)
+	_add_chest("room_51_shrine_of_stars", "chest_r51_preseraph", Vector3(64.0, 0.0, -110.0), 180.0, true, 120, "health_potion", 3)
 
 	# Room 52: The Astral Sanctum — Act VII Boss Arena (x:18..23, z:-32..-27 -> center (82, 0, -118))
 	_add_pillar("room_52_astral_sanctum", Vector3(76.0, 0.0, -112.0), true)
