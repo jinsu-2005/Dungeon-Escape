@@ -1,5 +1,22 @@
 # Dungeon Escape — Changelog
 
+## [3.2.0] — Clean & Simple Edition (Always-Visible Full Map, One Simple Gear & Shrine UI, Clean HUD)
+### Simplified & Improved
+- **Always-Visible Full-Blueprint Dungeon Map (`FullMapOverlay` & `GameHUD.DungeonMinimap`):**
+  - Shows **all 52 rooms and corridors by default** (dim gray/biome-tinted when unvisited, bright colored when visited, green when cleared, cyan diamond for Shrines, red crown for Bosses, gold padlock icons on locked doors, pulsing gold star for the active Goal).
+  - Tracks **your exact live continuous position & facing arrow** smoothly inside each room (`20 Hz` on the Minimap) instead of snapping to room centers.
+  - Full Map (`[M]` on Desktop / `MAP` or tap Minimap on Android) includes **7 Biome Zone Labels**, hover/tap room inspector, and direct click/tap fast-travel on awakened Shrines.
+- **Removed 6-Tab Spreadsheet "Hero Book" — Replaced with ONE Simple Gear & Shrine Experience (`MenusOverlay`, `GameSession`, `BossRushController`, `EndlessAbyssController`):**
+  - Removed the 6-tab `CharacterTomeUI` from player UI (no Skill Tree math wall, no Rune Socket/Fusion screen, no 5-material Alchemy/Tempering screen, no 20-item Feats checklist, no 40-box Lore/Bestiary wall, no Style Rank `D→SSS` / Overdrive HUD clutter, no Familiar stance switcher).
+  - Replaced with ONE clean 2-column **`GEAR & POTIONS`** screen (`[I]` / `GEAR`): owned **Weapons** (simple `Damage` & `Speed`), owned **Armor & Outfits** (`+Max Health` & `+Defense%`), and a clean bottom **Potions & Keys** strip.
+  - Simplified the **Shrine** to **4 obvious Gold-only buttons**: `+Max Health`, `+Attack Power`, `+Stamina & Magic`, and `Refill Health Potions (25 G)` + awakened Fast Travel.
+  - Simplified Pause Menu (`Resume Game`, `Gear & Potions`, `Dungeon Map`, `Save Game`, `Settings`, `Main Menu`), cleaned up Eldrin's shop (no Rune Satchel), limited NPC dialogue to 1 current quest at a time, and silenced spammy RPG popups in `GameManager`.
+- **Clean Gameplay HUD & Android Touch Layout (`GameHUD`, `TouchControls`):**
+  - Compact top-left vitals card (`HP`, slim `ST`/`MP` bars, `Gold`, `Potions`, and `Keys` shown only when held).
+  - Top-right live blueprint Minimap + single clean **1-line Goal** pill.
+  - Android top utility bar simplified to **3 buttons (`MAP`, `GEAR`, `PAUSE`)** and removed `HERO` & `ULT` clutter.
+- **GitHub Repository:** Initialized local repo and pushed cleanly to `https://github.com/jinsu-2005/Dungeon-Escape` (`main`) with modular commits.
+
 ## [3.1.0] — Dual-Platform Polish, All-Ages UI, Wayfinder Map, Combat Feel & Cinematic Ending
 ### Added & Improved
 - **Strict Windows Desktop vs. Android Release Separation (`SaveManager`, `export_presets.cfg`, `MenusOverlay`, `GameHUD`, `MainMenu`):**

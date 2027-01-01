@@ -1,4 +1,19 @@
-# Dungeon Escape — Testing & Quality Assurance Report (v3.1.0 Dual-Platform Polish & Cinematic Ending)
+# Dungeon Escape — Testing & Quality Assurance Report (v3.2.0 Clean & Simple Edition)
+
+## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests
+
+| Check | Command / Tool | Status | Result |
+|---|---|---|---|
+| Static Scene/Resource Integrity | `check_godot_project.py "d:\dungeon game"` | **VERIFIED PASS** | Exit 0, `0 errors, 0 warnings in 446 files checked` |
+| GDScript Full Compilation | `check_scripts_compile.gd` (with autoloads) | **VERIFIED PASS** | Exit 0, `scripts checked: 79, broken: 0` |
+| Audio Bus Verification | `check_audio_buses.gd` | **VERIFIED PASS** | Exit 0, `0 unknown bus references` (`Master, Music, SFX, Ambience, UI`) |
+| v3.2 Unit & Integration Suite | `tests/test_suite.tscn` | **VERIFIED PASS** | Exit 0, **`211 passed, 0 failed`**, `0` script errors (verifies clean HUD without Style/Overdrive/Achievement spam, 1-line `GoalCard`, always-visible 52-room `FullMapOverlay`, clean Pause Menu with `Gear & Potions` + `Dungeon Map` and no `Hero Book`, 4-button Gold Shrine, Android `MAP/GEAR/PAUSE` without `HERO/ULT`, strict Desktop vs. Android separation, combat wake-up & hyper-armor, EndingSequence, and all 52 rooms / 6 bosses) |
+| 7-Act Desktop E2E Playthrough | `tests/test_desktop_e2e.tscn` | **VERIFIED PASS** | Exit 0, **`51 passed, 0 failed`**, `0` script errors |
+| Live Vulkan Forward+ GPU Visual QA | `tools/visual_qa.tscn` (`qa_v32_01..08.png`) | **VERIFIED PASS** | 8 live RTX 3050 renders inspected (Desktop & Android clean HUD, always-visible 52-room Full Map, simple Gear & Potions screen, 4-button Gold Shrine, Pause Menu); fixed Android Minimap/Goal gap & Full Map `ENTRANCE` label placement and re-verified |
+
+---
+
+## Previous Release Verification (v3.1.0)
 
 ## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests
 
