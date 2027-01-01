@@ -19,6 +19,7 @@ var _look_touch_idx: int = -1
 var _look_last_pos: Vector2 = Vector2.ZERO
 
 var _stick_zone: Control
+var _action_cluster: Control
 var _top_bar: HBoxContainer
 var _map_top_btn: Button
 var _heal_count_lbl: Label
@@ -42,15 +43,43 @@ func _ready() -> void:
 	GameManager.stats_changed.connect(_refresh_skill_buttons)
 
 
+func _get_control_scale() -> float:
+	if is_instance_valid(SaveManager):
+		return clampf(SaveManager.android_control_scale, 0.85, 1.50)
+	return 1.22
+
+
+func _get_stick_radius() -> float:
+	return STICK_RADIUS * clampf(_get_control_scale(), 0.85, 1.38)
+
+
+func _get_knob_radius() -> float:
+	return KNOB_RADIUS * clampf(_get_control_scale(), 0.85, 1.38)
+
+
 func _refresh_visibility() -> void:
 	visible = SaveManager.is_android_platform()
 	var is_campaign := (GameManager.game_mode == "campaign")
+	var sc := _get_control_scale()
+	if _action_cluster != null:
+		_action_cluster.pivot_offset = Vector2(346.0, 250.0)
+		_action_cluster.scale = Vector2.ONE * sc
+	if _stick_zone != null:
+		var zsz := 192.0 * clampf(sc, 0.85, 1.35)
+		_stick_zone.offset_left = 26.0
+		_stick_zone.offset_bottom = -24.0
+		_stick_zone.offset_right = 26.0 + zsz
+		_stick_zone.offset_top = -(24.0 + zsz)
 	if _map_top_btn != null:
 		_map_top_btn.visible = is_campaign
 	if _top_bar != null:
+		var top_sc := clampf(0.90 + sc * 0.12, 0.96, 1.14)
+		_top_bar.scale = Vector2.ONE * top_sc
 		# Shift top utility bar cleanly right when Minimap is hidden in Boss Rush / Endless Abyss
-		_top_bar.offset_right = -194.0 if is_campaign else -170.0
-		_top_bar.offset_left = -434.0 if is_campaign else -390.0
+		_top_bar.offset_right = -194.0 if is_campaign else -18.0
+		_top_bar.offset_left = -434.0 if is_campaign else -258.0
+		_top_bar.pivot_offset = Vector2(240.0, 0.0)
+	queue_redraw()
 	if not visible:
 		_reset_stick()
 
@@ -71,19 +100,22 @@ func _build_touch_layout() -> void:
 	add_child(_stick_zone)
 
 	# Bottom-right PRO 7-BUTTON semi-transparent ergonomic ARPG combat arc
-	# (Large Attack + Medium Jump + 4 Arc Abilities + Quick Heal — ZERO button clutter!)
-	var cluster := Control.new()
-	cluster.name = "ActionCluster"
-	cluster.anchor_left = 1.0
-	cluster.anchor_top = 1.0
-	cluster.anchor_right = 1.0
-	cluster.anchor_bottom = 1.0
-	cluster.offset_left = -362.0
-	cluster.offset_top = -266.0
-	cluster.offset_right = -16.0
-	cluster.offset_bottom = -16.0
-	cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cluster)
+	# (Large Attack + Medium Jump + 4 Arc Abilities + Quick Heal — scales cleanly via android_control_scale!)
+	_action_cluster = Control.new()
+	_action_cluster.name = "ActionCluster"
+	_action_cluster.anchor_left = 1.0
+	_action_cluster.anchor_top = 1.0
+	_action_cluster.anchor_right = 1.0
+	_action_cluster.anchor_bottom = 1.0
+	_action_cluster.offset_left = -362.0
+	_action_cluster.offset_top = -266.0
+	_action_cluster.offset_right = -16.0
+	_action_cluster.offset_bottom = -16.0
+	_action_cluster.custom_minimum_size = Vector2(346.0, 250.0)
+	_action_cluster.pivot_offset = Vector2(346.0, 250.0)
+	_action_cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_action_cluster)
+	var cluster := _action_cluster
 
 	# 1. Large Primary Attack Button (106x106, dedicated signal — NEVER triggered by screen drag!)
 	var atk_btn := _make_glass_btn(
@@ -303,11 +335,12 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		if sd.index == _stick_touch_idx:
+			var s_rad := _get_stick_radius()
 			var diff := sd.position - _stick_center
-			if diff.length() > STICK_RADIUS:
-				diff = diff.normalized() * STICK_RADIUS
+			if diff.length() > s_rad:
+				diff = diff.normalized() * s_rad
 			_stick_knob_offset = diff
-			move_changed.emit(diff / STICK_RADIUS)
+			move_changed.emit(diff / s_rad)
 			queue_redraw()
 		elif sd.index == _look_touch_idx:
 			var d := sd.position - _look_last_pos
@@ -326,9 +359,11 @@ func _reset_stick() -> void:
 func _draw() -> void:
 	if not visible:
 		return
+	var s_rad := _get_stick_radius()
+	var k_rad := _get_knob_radius()
 	var base_pos := _stick_center if _stick_touch_idx != -1 else (_stick_zone.global_position + _stick_zone.size * 0.5)
 	var active := (_stick_touch_idx != -1)
-	var sprinting := _stick_knob_offset.length() > STICK_RADIUS * 0.75
-	draw_circle(base_pos, STICK_RADIUS, Color(0.06, 0.08, 0.14, 0.42 if active else 0.28))
-	draw_arc(base_pos, STICK_RADIUS, 0.0, TAU, 36, Color(1.0, 0.86, 0.36, 0.86) if sprinting else Color(0.92, 0.86, 0.72, 0.56 if active else 0.40), 2.8 if sprinting else 2.0)
-	draw_circle(base_pos + _stick_knob_offset, KNOB_RADIUS, Color(1.0, 0.88, 0.44, 0.85) if sprinting else Color(0.95, 0.90, 0.78, 0.68 if active else 0.50))
+	var sprinting := _stick_knob_offset.length() > s_rad * 0.75
+	draw_circle(base_pos, s_rad, Color(0.06, 0.08, 0.14, 0.42 if active else 0.28))
+	draw_arc(base_pos, s_rad, 0.0, TAU, 36, Color(1.0, 0.86, 0.36, 0.86) if sprinting else Color(0.92, 0.86, 0.72, 0.56 if active else 0.40), 2.8 if sprinting else 2.0)
+	draw_circle(base_pos + _stick_knob_offset, k_rad, Color(1.0, 0.88, 0.44, 0.85) if sprinting else Color(0.95, 0.90, 0.78, 0.68 if active else 0.50))

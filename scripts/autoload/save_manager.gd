@@ -23,6 +23,8 @@ var ui_volume: float = 0.80
 var mouse_sensitivity: float = 0.25
 var screen_shake_strength: float = 0.85
 var reduce_flash: bool = false
+var android_control_scale: float = 1.22 # Android touch controls size (0.85 - 1.50)
+var ui_text_scale: float = 1.0 # Global UI text scale (0.85 - 1.40; defaults to 1.12 on Android)
 var graphics_quality: int = 2 # Desktop: 0=Low, 1=Medium, 2=High (default), 3=Ultra | Android: 0=Battery Saver, 1=Balanced, 2=High
 var fps_limit: int = 60 # Desktop: 60, 120, or 0 (Unlimited). Android auto-caps 45/60.
 var difficulty_mode: String = "hard" # "easy", "hard", "hell"
@@ -397,6 +399,8 @@ func save_settings() -> Error:
 	cfg.set_value("controls", "custom_keybinds", custom_keybinds)
 	cfg.set_value("accessibility", "screen_shake_strength", screen_shake_strength)
 	cfg.set_value("accessibility", "reduce_flash", reduce_flash)
+	cfg.set_value("ui", "android_control_scale", android_control_scale)
+	cfg.set_value("ui", "ui_text_scale", ui_text_scale)
 	cfg.set_value("graphics", "quality", graphics_quality)
 	cfg.set_value("graphics", "fps_limit", fps_limit)
 	cfg.set_value("graphics", "show_profiler_overlay", show_profiler_overlay)
@@ -427,6 +431,9 @@ func load_settings() -> void:
 					rebind_action_key(act, code)
 		screen_shake_strength = float(cfg.get_value("accessibility", "screen_shake_strength", screen_shake_strength))
 		reduce_flash = bool(cfg.get_value("accessibility", "reduce_flash", reduce_flash))
+		android_control_scale = clampf(float(cfg.get_value("ui", "android_control_scale", 1.22)), 0.85, 1.50)
+		var def_txt_sc := 1.12 if is_android_platform() else 1.0
+		ui_text_scale = clampf(float(cfg.get_value("ui", "ui_text_scale", def_txt_sc)), 0.85, 1.40)
 		graphics_quality = clampi(int(cfg.get_value("graphics", "quality", graphics_quality)), 0, 2 if is_android_platform() else 3)
 		fps_limit = int(cfg.get_value("graphics", "fps_limit", 60))
 		show_profiler_overlay = false if is_android_platform() else bool(cfg.get_value("graphics", "show_profiler_overlay", show_profiler_overlay))
@@ -435,6 +442,8 @@ func load_settings() -> void:
 			difficulty_mode = "hard"
 		GameManager.difficulty_mode = difficulty_mode
 	else:
+		android_control_scale = 1.22
+		ui_text_scale = 1.12 if is_android_platform() else 1.0
 		if is_android_platform():
 			graphics_quality = 1
 		elif RenderingServer.get_current_rendering_method() == "forward_plus":

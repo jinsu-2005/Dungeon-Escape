@@ -19,9 +19,13 @@ const COL_CORAL := Color(1.0, 0.44, 0.32)
 
 
 static func fs(desktop_size: int) -> int:
-	if is_instance_valid(SaveManager) and SaveManager.is_android_platform():
-		return maxi(15, desktop_size + 3)
-	return maxi(13, desktop_size)
+	var sc := 1.0
+	var is_and := false
+	if is_instance_valid(SaveManager):
+		is_and = SaveManager.is_android_platform()
+		sc = clampf(SaveManager.ui_text_scale, 0.85, 1.40)
+	var base := (desktop_size + 3) if is_and else desktop_size
+	return maxi(15 if is_and else 13, roundi(float(base) * sc))
 
 
 static func btn_h(desktop_h: int = 42) -> float:

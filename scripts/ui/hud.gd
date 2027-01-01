@@ -514,6 +514,22 @@ func _build_bottom_prompts() -> void:
 func _refresh_platform_layout() -> void:
 	var is_and := SaveManager.is_android_platform()
 	var is_campaign := (GameManager.game_mode == "campaign")
+	if root_ctrl:
+		root_ctrl.theme = UITheme.build_theme()
+	if _hp_label:
+		_hp_label.add_theme_font_size_override("font_size", UITheme.fs(13))
+	if _gold_label:
+		_gold_label.add_theme_font_size_override("font_size", UITheme.fs(14))
+	if _potion_label:
+		_potion_label.add_theme_font_size_override("font_size", UITheme.fs(14))
+	if _keys_label:
+		_keys_label.add_theme_font_size_override("font_size", UITheme.fs(12))
+	if _room_banner_label:
+		_room_banner_label.add_theme_font_size_override("font_size", UITheme.fs(16))
+	if _notice_label:
+		_notice_label.add_theme_font_size_override("font_size", UITheme.fs(14))
+	if _boss_name_label:
+		_boss_name_label.add_theme_font_size_override("font_size", UITheme.fs(16))
 	if _skill_bar:
 		_skill_bar.visible = not is_and
 	if _desktop_quest_btn:
