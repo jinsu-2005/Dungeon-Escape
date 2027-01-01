@@ -1,0 +1,24 @@
+# Dungeon Escape — Celestial Seraph Dorsal Wings (Act VII Boss Attachment)
+units("m")
+
+_spine = cyl(0.09, 0.56, segs=10, z0=0.0)
+_halo = torus(0.32, 0.028, segs=24, rings=8, rot=(90, 0, 0), at=(0, -0.06, 0.54))
+_arms_l = [
+    box(0.85, 0.055, 0.085, rot=(0, -18, 12), at=(-0.48, -0.08, 0.44)),
+    box(0.68, 0.050, 0.075, rot=(0, 14, 18), at=(-0.38, -0.10, 0.24)),
+]
+_arms_r = [
+    box(0.85, 0.055, 0.085, rot=(0, 18, -12), at=(0.48, -0.08, 0.44)),
+    box(0.68, 0.050, 0.075, rot=(0, -14, -18), at=(0.38, -0.10, 0.24)),
+]
+wing_frame = _spine | add(_halo) | add(_arms_l) | add(_arms_r) | mat("celestial_gold", color=(0.95, 0.80, 0.34), metallic=0.92, roughness=0.22) | unwrap()
+
+_feathers_l = [
+    cone(0.09, 0.012, 0.92 - i * 0.10, segs=4, rot=(0, -112 - i * 9, 14), at=(-0.36 - i * 0.18, -0.10, 0.52 - i * 0.08))
+    for i in range(5)
+]
+_feathers_r = [
+    cone(0.09, 0.012, 0.92 - i * 0.10, segs=4, rot=(0, 112 + i * 9, -14), at=(0.36 + i * 0.18, -0.10, 0.52 - i * 0.08))
+    for i in range(5)
+]
+wing_feathers = _feathers_l[0] | add(_feathers_l[1:]) | add(_feathers_r) | mat("starlight_plume", color=(0.62, 0.90, 1.0), metallic=0.14, roughness=0.10, emissive=(0.40, 0.80, 1.0)) | unwrap()

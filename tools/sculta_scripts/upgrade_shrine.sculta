@@ -1,0 +1,17 @@
+# Dungeon Escape — Shrine of Iron (Upgrade & Save Pedestal)
+units("m")
+
+_step1 = cyl(1.35, 0.16, segs=8, z0=0.0) | bevel("top_rim", 0.03)
+_step2 = cyl(1.05, 0.16, segs=8, z0=0.16) | bevel("top_rim", 0.025)
+_pedestal = cone(0.55, 0.42, 0.85, segs=8, z0=0.32)
+_table = cyl(0.62, 0.12, segs=8, z0=1.15) | bevel("top_rim", 0.02)
+shrine_base = _step1 | add(_step2) | add(_pedestal) | add(_table) | mat("ancient_stone", color=(0.26, 0.27, 0.32), metallic=0.08, roughness=0.82) | unwrap()
+
+_ring1 = torus(0.70, 0.045, segs=24, rings=10, at=(0, 0, 1.24))
+_pillars = [cyl(0.08, 0.92, segs=6, z0=0.32, at=(0.76 * cos(i * pi / 2), 0.76 * sin(i * pi / 2), 0.32)) for i in range(4)]
+_caps = [cone(0.11, 0.04, 0.14, segs=6, z0=1.24, at=(0.76 * cos(i * pi / 2), 0.76 * sin(i * pi / 2), 1.24)) for i in range(4)]
+shrine_iron = _ring1 | add(_pillars) | add(_caps) | mat("obsidian_iron", color=(0.16, 0.17, 0.21), metallic=0.82, roughness=0.35) | unwrap()
+
+_c_bot = cone(0.02, 0.24, 0.42, segs=6, z0=1.42)
+_c_top = cone(0.24, 0.02, 0.56, segs=6, z0=1.84)
+shrine_crystal = _c_bot | add(_c_top) | mat("arcane_crystal", color=(0.30, 0.88, 1.0), metallic=0.15, roughness=0.15, emissive=(0.25, 0.85, 1.0)) | unwrap()

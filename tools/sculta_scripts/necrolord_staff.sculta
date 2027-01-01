@@ -1,0 +1,17 @@
+# Dungeon Escape — Necrolord Arcane Skull Staff (Mid-Boss Weapon)
+units("m")
+
+_shaft = cyl(0.032, 1.92, segs=12, z0=0.0)
+_pommel = cone(0.06, 0.012, 0.22, segs=6, rot=(180, 0, 0), at=(0, 0, 0.0))
+_collar = torus(0.065, 0.018, segs=16, rings=8, at=(0, 0, 1.62))
+_claw_a = arc_tube(center=(0.14, 0, 1.88), rx=0.14, rz=0.22, start=-60, end=120, r=0.024)
+_claw_b = arc_tube(center=(-0.14, 0, 1.88), rx=0.14, rz=0.22, start=60, end=240, r=0.024)
+staff_body = _shaft | add(_pommel) | add(_collar) | add(_claw_a) | add(_claw_b) | mat("dark_ebony", color=(0.14, 0.11, 0.19), metallic=0.72, roughness=0.35) | unwrap()
+
+_cranium = sphere(0.11, segs=14, rings=10, at=(0, 0, 1.88))
+_jaw = box(0.11, 0.10, 0.09, at=(0, -0.02, 1.77)) | bevel("all", 0.018)
+staff_skull = _cranium | add(_jaw) | mat("ancient_bone", color=(0.88, 0.84, 0.74), metallic=0.05, roughness=0.68) | unwrap()
+
+_orb = sphere(0.085, segs=16, rings=10, at=(0, 0, 2.08))
+_halo = torus(0.19, 0.018, segs=20, rings=8, rot=(65, 0, 0), at=(0, 0, 1.94))
+staff_arcane = _orb | add(_halo) | mat("soul_violet", color=(0.72, 0.25, 1.0), metallic=0.15, roughness=0.12, emissive=(0.68, 0.18, 1.0)) | unwrap()

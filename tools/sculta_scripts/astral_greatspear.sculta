@@ -1,0 +1,16 @@
+# Dungeon Escape — Astral Greatspear (Act VII Mythic Weapon)
+units("m")
+
+_shaft = cyl(0.032, 2.05, segs=12, z0=0.0)
+_pommel = cone(0.058, 0.01, 0.20, segs=8, rot=(180, 0, 0), at=(0, 0, 0.02))
+_grip_a = torus(0.044, 0.014, segs=14, rings=8, at=(0, 0, 0.55))
+_grip_b = torus(0.044, 0.014, segs=14, rings=8, at=(0, 0, 1.48))
+_guard_bar = box(0.46, 0.06, 0.08, at=(0, 0, 1.98)) | bevel("all", 0.014)
+_guard_horn_l = cone(0.045, 0.01, 0.22, segs=8, rot=(0, -35, 0), at=(-0.22, 0, 2.02))
+_guard_horn_r = cone(0.045, 0.01, 0.22, segs=8, rot=(0, 35, 0), at=(0.22, 0, 2.02))
+spear_gold = _shaft | add(_pommel) | add(_grip_a) | add(_grip_b) | add(_guard_bar) | add(_guard_horn_l) | add(_guard_horn_r) | mat("celestial_gold", color=(0.94, 0.78, 0.34), metallic=0.92, roughness=0.22) | unwrap()
+
+_blade_main = cone(0.11, 0.01, 0.72, segs=4, z0=2.06)
+_blade_base = cone(0.11, 0.04, 0.14, segs=4, rot=(180, 0, 0), at=(0, 0, 2.06))
+_core_gem = sphere(0.068, segs=12, rings=8, at=(0, 0, 1.98))
+spear_blade = _blade_main | add(_blade_base) | add(_core_gem) | mat("starlight_crystal", color=(0.64, 0.90, 1.0), metallic=0.18, roughness=0.08, emissive=(0.45, 0.82, 1.0)) | unwrap()

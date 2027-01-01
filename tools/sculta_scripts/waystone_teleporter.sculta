@@ -1,0 +1,18 @@
+# Dungeon Escape — Waystone Fast-Travel Pedestal (Shrine Hub Teleporter)
+units("m")
+
+_step_1 = cyl(0.92, 0.14, segs=8, z0=0.0) | bevel("top_rim", 0.025)
+_step_2 = cyl(0.68, 0.14, segs=8, z0=0.14) | bevel("top_rim", 0.02)
+_pylon_l = box(0.22, 0.24, 1.75, at=(-0.48, 0, 1.12)) | bevel("all", 0.03)
+_pylon_r = box(0.22, 0.24, 1.75, at=(0.48, 0, 1.12)) | bevel("all", 0.03)
+_arch_top = box(1.26, 0.26, 0.20, at=(0, 0, 2.06)) | bevel("all", 0.03)
+waystone_stone = _step_1 | add(_step_2) | add(_pylon_l) | add(_pylon_r) | add(_arch_top) | mat("runic_basalt", color=(0.24, 0.26, 0.34), metallic=0.22, roughness=0.62) | unwrap()
+
+_ring = torus(0.38, 0.032, segs=24, rings=8, rot=(90, 0, 0), at=(0, 0, 1.24))
+_cap_l = cone(0.14, 0.01, 0.28, segs=4, z0=2.14, at=(-0.48, 0, 2.14))
+_cap_r = cone(0.14, 0.01, 0.28, segs=4, z0=2.14, at=(0.48, 0, 2.14))
+waystone_trim = _ring | add(_cap_l) | add(_cap_r) | mat("waystone_gold", color=(0.90, 0.74, 0.32), metallic=0.88, roughness=0.24) | unwrap()
+
+_gem_up = cone(0.20, 0.01, 0.42, segs=6, z0=1.24)
+_gem_dn = cone(0.20, 0.01, 0.42, segs=6, rot=(180, 0, 0), at=(0, 0, 1.24))
+waystone_crystal = _gem_up | add(_gem_dn) | mat("waystone_azure", color=(0.38, 0.88, 1.0), metallic=0.12, roughness=0.08, emissive=(0.28, 0.78, 1.0)) | unwrap()

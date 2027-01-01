@@ -1,0 +1,13 @@
+# Dungeon Escape — Crystalline Glacial Obelisk (Act IV Frozen Catacombs)
+units("m")
+
+_dais = cyl(0.82, 0.20, segs=6, z0=0.0) | bevel("top_rim", 0.03)
+obelisk_plinth = _dais | mat("frosted_stone", color=(0.34, 0.42, 0.54), metallic=0.10, roughness=0.72) | unwrap()
+
+_shaft = cone(0.46, 0.24, 1.95, segs=6, z0=0.20)
+_tip = cone(0.24, 0.01, 0.58, segs=6, z0=2.15)
+_shards = [
+    cone(0.16, 0.01, 0.78, segs=5, z0=0.18, at=(0.48 * cos(i * pi / 3), 0.48 * sin(i * pi / 3), 0.18))
+    for i in range(6)
+]
+obelisk_ice = _shaft | add(_tip) | add(_shards) | mat("pure_ice", color=(0.42, 0.90, 1.0, 0.86), metallic=0.12, roughness=0.08, alpha=0.86, emissive=(0.16, 0.62, 0.92)) | unwrap()

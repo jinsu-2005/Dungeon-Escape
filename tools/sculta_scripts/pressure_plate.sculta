@@ -1,0 +1,13 @@
+# Dungeon Escape — Runic Puzzle Pressure Plate (Sculta-Pipe)
+units("m")
+
+_frame_outer = box(1.6, 1.6, 0.10, z0=0.0) | bevel("top_rim", 0.03)
+_frame_hole = box(1.26, 1.26, 0.07, z0=0.04)
+plate_frame = _frame_outer | cut(_frame_hole) | mat("carved_stone", color=(0.28, 0.29, 0.34), metallic=0.05, roughness=0.84) | unwrap()
+
+_pad_body = box(1.18, 1.18, 0.09, z0=0.05) | bevel("top_rim", 0.02)
+plate_pad = _pad_body | mat("pad_stone", color=(0.36, 0.38, 0.44), metallic=0.1, roughness=0.7) | unwrap()
+
+_rune_ring = pipe(0.42, 0.34, 0.015, segs=8, z0=0.135)
+_rune_core = cyl(0.14, 0.018, segs=6, z0=0.135)
+rune_inlay = _rune_ring | add(_rune_core) | mat("rune_glow", color=(0.25, 0.85, 1.0), metallic=0.2, roughness=0.2, emissive=(0.18, 0.75, 1.0)) | unwrap()

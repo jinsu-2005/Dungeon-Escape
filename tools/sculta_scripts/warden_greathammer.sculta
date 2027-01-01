@@ -1,0 +1,16 @@
+# Dungeon Escape — Obsidian Warden Colossal Runic Greathammer (hand attachment)
+units("m")
+
+_shaft = cyl(0.042, 1.85, segs=12, z0=0.0)
+_pommel = sphere(0.075, segs=12, rings=8, at=(0, 0, -0.02))
+_grip_ring = torus(0.055, 0.016, segs=16, rings=8, at=(0, 0, 0.42))
+hammer_shaft = _shaft | add(_pommel) | add(_grip_ring) | mat("dark_haft", color=(0.16, 0.14, 0.18), metallic=0.72, roughness=0.45) | unwrap()
+
+_head_core = box(0.76, 0.36, 0.42, at=(0, 0, 1.65)) | bevel("all", 0.045)
+_cheek_l = cone(0.18, 0.12, 0.12, segs=8, rot=(0, -90, 0), at=(-0.42, 0, 1.65))
+_cheek_r = cone(0.18, 0.12, 0.12, segs=8, rot=(0, 90, 0), at=(0.42, 0, 1.65))
+_top_spike = cone(0.08, 0.01, 0.30, segs=6, z0=1.84, at=(0, 0, 1.84))
+hammer_head = _head_core | add(_cheek_l) | add(_cheek_r) | add(_top_spike) | mat("obsidian_steel", color=(0.13, 0.13, 0.17), metallic=0.90, roughness=0.26) | unwrap()
+
+_rune_band = box(0.80, 0.39, 0.08, at=(0, 0, 1.65))
+hammer_runes = _rune_band | mat("molten_runes", color=(1.0, 0.30, 0.08), metallic=0.2, roughness=0.18, emissive=(1.0, 0.25, 0.05)) | unwrap()

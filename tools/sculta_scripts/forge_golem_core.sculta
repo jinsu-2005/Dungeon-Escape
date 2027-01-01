@@ -1,0 +1,15 @@
+# Dungeon Escape — Infernal Forge Golem Furnace Core & Anvil Maul (Act V Boss Weapon)
+units("m")
+
+_haft = cyl(0.052, 1.95, segs=10, z0=0.0)
+_rings = [torus(0.072, 0.020, segs=14, rings=8, at=(0, 0, z)) for z in [0.35, 0.95, 1.45]]
+maul_haft = _haft | add(_rings) | mat("foundry_iron", color=(0.15, 0.14, 0.16), metallic=0.86, roughness=0.36) | unwrap()
+
+_anvil = box(0.92, 0.46, 0.52, at=(0, 0, 1.72)) | bevel("all", 0.05)
+_horn_l = cone(0.20, 0.04, 0.34, segs=8, rot=(0, -90, 0), at=(-0.46, 0, 1.72))
+_horn_r = cone(0.20, 0.04, 0.34, segs=8, rot=(0, 90, 0), at=(0.46, 0, 1.72))
+maul_head = _anvil | add(_horn_l) | add(_horn_r) | mat("black_steel", color=(0.12, 0.11, 0.14), metallic=0.92, roughness=0.25) | unwrap()
+
+_grate_core = box(0.56, 0.50, 0.24, at=(0, 0, 1.72))
+_top_ember = sphere(0.14, segs=12, rings=8, at=(0, 0, 2.02))
+maul_furnace = _grate_core | add(_top_ember) | mat("furnace_core", color=(1.0, 0.45, 0.08), metallic=0.10, roughness=0.20, emissive=(1.0, 0.36, 0.04)) | unwrap()

@@ -1,0 +1,18 @@
+# Dungeon Escape — Swinging Pendulum Scythe Mechanical Trap
+# Two parts: arch_frame (static overhead stone frame) & pendulum_arm (pivoted at z=3.45!)
+units("m")
+
+_plinth_l = box(0.70, 0.80, 0.35, at=(-1.75, 0, 0.175)) | bevel("top_rim", 0.03)
+_plinth_r = box(0.70, 0.80, 0.35, at=(1.75, 0, 0.175)) | bevel("top_rim", 0.03)
+_col_l = box(0.46, 0.52, 3.30, at=(-1.75, 0, 1.95)) | bevel("vertical", 0.03)
+_col_r = box(0.46, 0.52, 3.30, at=(1.75, 0, 1.95)) | bevel("vertical", 0.03)
+_beam = box(4.10, 0.56, 0.44, at=(0, 0, 3.60)) | bevel("all", 0.03)
+arch_frame = _plinth_l | add(_plinth_r) | add(_col_l) | add(_col_r) | add(_beam) | mat("trap_stone", color=(0.24, 0.25, 0.30), metallic=0.10, roughness=0.82) | unwrap()
+
+_axle = cyl(0.11, 0.68, segs=12, axis="y", at=(0, 0, 3.45))
+_rod = cyl(0.045, 2.55, segs=10, z0=0.90)
+_hub = cyl(0.18, 0.14, segs=12, axis="y", at=(0, 0, 0.92))
+_blade_core = box(1.55, 0.06, 0.42, at=(0, 0, 0.86)) | bevel("all", 0.015)
+_tip_l = cone(0.21, 0.01, 0.44, segs=6, rot=(0, -90, 0), at=(-0.76, 0, 0.86)) | scale(1.0, 0.18, 1.0)
+_tip_r = cone(0.21, 0.01, 0.44, segs=6, rot=(0, 90, 0), at=(0.76, 0, 0.86)) | scale(1.0, 0.18, 1.0)
+pendulum_arm = _axle | add(_rod) | add(_hub) | add(_blade_core) | add(_tip_l) | add(_tip_r) | mat("scythe_steel", color=(0.72, 0.75, 0.80), metallic=0.90, roughness=0.24) | unwrap() | pivot((0, 0, 3.45))

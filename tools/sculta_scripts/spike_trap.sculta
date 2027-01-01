@@ -1,0 +1,20 @@
+# Dungeon Escape — Retractable Spike Floor Trap (Refined Pass 2: no z-fighting)
+units("m")
+
+_outer = box(2.0, 2.0, 0.10, z0=0.0) | bevel("top_rim", 0.025)
+_recess = box(1.66, 1.66, 0.04, z0=0.065)
+_holes = [cyl(0.085, 0.16, segs=12, at=(x, y, 0.05)) for x in [-0.52, 0.0, 0.52] for y in [-0.52, 0.0, 0.52]]
+
+trap_frame = _outer | cut(_recess) | cut(_holes) | mat("dark_stone", color=(0.24, 0.24, 0.28), metallic=0.05, roughness=0.82) | unwrap()
+
+_rim_bars = [
+    box(1.88, 0.08, 0.03, at=(0, 0.90, 0.105)),
+    box(1.88, 0.08, 0.03, at=(0, -0.90, 0.105)),
+    box(0.08, 1.88, 0.03, at=(0.90, 0, 0.105)),
+    box(0.08, 1.88, 0.03, at=(-0.90, 0, 0.105)),
+]
+iron_trim = union(_rim_bars) | mat("forged_iron", color=(0.18, 0.19, 0.22), metallic=0.78, roughness=0.42) | unwrap()
+
+_base_plate = box(1.36, 1.36, 0.025, z0=-0.03)
+_spikes = [cone(0.062, 0.008, 0.85, segs=8, z0=-0.01, at=(x, y, -0.01)) for x in [-0.52, 0.0, 0.52] for y in [-0.52, 0.0, 0.52]]
+spikes_plate = _base_plate | add(_spikes) | mat("steel_spikes", color=(0.68, 0.70, 0.74), metallic=0.88, roughness=0.28) | unwrap()

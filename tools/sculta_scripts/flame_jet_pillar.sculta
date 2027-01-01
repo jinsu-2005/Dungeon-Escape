@@ -1,0 +1,14 @@
+# Dungeon Escape — Dwarven Flame Jet Vent Pillar
+units("m")
+
+_base = cyl(0.56, 0.22, segs=8, z0=0.0) | bevel("top_rim", 0.03)
+_col = cyl(0.42, 1.45, segs=8, z0=0.22)
+_cap = cone(0.48, 0.28, 0.30, segs=8, z0=1.67)
+vent_stone = _base | add(_col) | add(_cap) | mat("foundry_basalt", color=(0.22, 0.20, 0.24), metallic=0.15, roughness=0.80) | unwrap()
+
+_nozzle = pipe(0.18, 0.11, 0.26, segs=12, rot=(90, 0, 0), at=(0, -0.42, 1.05))
+_collar = torus(0.44, 0.04, segs=16, rings=8, at=(0, 0, 1.05))
+vent_brass = _nozzle | add(_collar) | mat("forged_brass", color=(0.78, 0.56, 0.22), metallic=0.85, roughness=0.30) | unwrap()
+
+_core = sphere(0.12, segs=10, rings=8, at=(0, -0.40, 1.05))
+vent_ember = _core | mat("pilot_ember", color=(1.0, 0.36, 0.06), metallic=0.05, roughness=0.30, emissive=(1.0, 0.30, 0.04)) | unwrap()

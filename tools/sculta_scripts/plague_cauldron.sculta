@@ -1,0 +1,29 @@
+# Dungeon Escape — Blighted Plague Cauldron Totem (Act VI Blighted Mire)
+units("m")
+
+_base_ring = cyl(0.76, 0.14, segs=8, z0=0.0) | bevel("top_rim", 0.025)
+_legs = [
+    cyl(0.085, 0.44, segs=8, z0=0.08, at=(0.56 * cos(i * 2 * pi / 3), 0.56 * sin(i * 2 * pi / 3), 0.08))
+    for i in range(3)
+]
+_belly = sphere(0.68, segs=20, rings=14, at=(0, 0, 0.72))
+_cut_top = box(1.6, 1.6, 0.80, at=(0, 0, 1.48))
+_rim = torus(0.56, 0.075, segs=20, rings=10, at=(0, 0, 1.08))
+_handles = [
+    torus(0.14, 0.032, segs=12, rings=8, rot=(90, 0, i * 180), at=(0.68 * cos(i * pi), 0.68 * sin(i * pi), 0.84))
+    for i in range(2)
+]
+cauldron_iron = _belly | cut(_cut_top) | add(_base_ring) | add(_legs) | add(_rim) | add(_handles) | mat("wrought_iron", color=(0.15, 0.17, 0.15), metallic=0.82, roughness=0.46) | unwrap()
+
+_mire_pool = cyl(0.53, 0.08, segs=20, z0=1.01)
+_bubbles = [
+    sphere(0.09, segs=10, rings=8, at=(0.18, 0.12, 1.11)),
+    sphere(0.065, segs=10, rings=8, at=(-0.22, 0.16, 1.10)),
+    sphere(0.075, segs=10, rings=8, at=(0.04, -0.24, 1.10)),
+    sphere(0.05, segs=10, rings=8, at=(-0.10, -0.04, 1.12)),
+]
+_rune_studs = [
+    box(0.10, 0.04, 0.22, rot=(0, 0, i * 60), at=(0.66 * cos(i * pi / 3), 0.66 * sin(i * pi / 3), 0.68))
+    for i in range(6)
+]
+cauldron_venom = _mire_pool | add(_bubbles) | add(_rune_studs) | mat("toxic_ichor", color=(0.24, 0.96, 0.34), metallic=0.08, roughness=0.14, emissive=(0.18, 0.92, 0.28)) | unwrap()

@@ -1,0 +1,18 @@
+# Dungeon Escape — Ancient Escape Portal Archway (Refined Pass 2: aligned vortex)
+units("m")
+
+_dais1 = box(4.6, 2.2, 0.20, z0=0.0) | bevel("top_rim", 0.04)
+_dais2 = box(3.8, 1.7, 0.18, z0=0.20) | bevel("top_rim", 0.03)
+_left_plinth = box(0.75, 0.85, 0.70, at=(-1.45, 0, 0.73)) | bevel("top_rim", 0.03)
+_right_plinth = box(0.75, 0.85, 0.70, at=(1.45, 0, 0.73)) | bevel("top_rim", 0.03)
+_left_col = box(0.55, 0.62, 2.2, at=(-1.45, 0, 2.15)) | bevel("vertical", 0.04)
+_right_col = box(0.55, 0.62, 2.2, at=(1.45, 0, 2.15)) | bevel("vertical", 0.04)
+_arch = arc_tube(center=(0, 0, 3.20), rx=1.45, rz=1.35, start=0, end=180, r=0.32)
+_keystone = box(0.55, 0.78, 0.65, at=(0, 0, 4.60)) | bevel("all", 0.04)
+portal_stone = _dais1 | add(_dais2) | add(_left_plinth) | add(_right_plinth) | add(_left_col) | add(_right_col) | add(_arch) | add(_keystone) | mat("sanctum_stone", color=(0.24, 0.25, 0.30), metallic=0.08, roughness=0.84) | unwrap()
+
+_ring_frame = arc_tube(center=(0, 0, 2.35), rx=1.08, rz=1.78, start=0, end=360, r=0.08)
+portal_runes = _ring_frame | mat("portal_gold", color=(0.82, 0.64, 0.24), metallic=0.85, roughness=0.28, emissive=(0.35, 0.22, 0.04)) | unwrap()
+
+_vortex_disc = cyl(1.02, 0.06, segs=24, axis="y") | scale(1.0, 1.0, 1.68) | move(0, 0, 2.35)
+portal_energy = _vortex_disc | mat("portal_vortex", color=(0.22, 0.90, 1.0, 0.78), metallic=0.05, roughness=0.12, alpha=0.78, emissive=(0.22, 0.85, 1.0)) | unwrap()

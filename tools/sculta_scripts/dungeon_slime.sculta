@@ -1,0 +1,21 @@
+# Dungeon Escape — Sculpted Dungeon Slime Monster (Refined Pass 2: flat floor base)
+units("m")
+
+_base_skirt = cyl(0.58, 0.14, segs=20, z0=0.0) | bevel("top_rim", 0.05)
+_dome = ellipsoid(0.54, 0.54, 0.52, at=(0, 0, 0.34))
+_top_blob = sphere(0.27, segs=16, rings=10, at=(0.05, -0.04, 0.68))
+_droplets = [
+    sphere(0.14, segs=12, rings=8, at=(0.48, 0.22, 0.10)),
+    sphere(0.11, segs=12, rings=8, at=(-0.45, -0.26, 0.09)),
+    sphere(0.12, segs=12, rings=8, at=(-0.38, 0.35, 0.09)),
+]
+_floor_clip = box(3.0, 3.0, 1.0, z0=-1.0)
+slime_body = _base_skirt | add(_dome) | add(_top_blob) | add(_droplets) | cut(_floor_clip) | smooth(45) | mat("emerald_ooze", color=(0.14, 0.82, 0.42, 0.80), metallic=0.02, roughness=0.14, alpha=0.80, emissive=(0.04, 0.28, 0.12)) | unwrap()
+
+_core_cranium = sphere(0.19, segs=14, rings=10, at=(0, 0, 0.44))
+_core_jaw = box(0.20, 0.16, 0.14, at=(0, -0.05, 0.28)) | bevel("all", 0.025)
+slime_core = _core_cranium | add(_core_jaw) | mat("bone_core", color=(0.86, 0.82, 0.72), metallic=0.0, roughness=0.72) | unwrap()
+
+_eye_l = sphere(0.055, segs=10, rings=8, at=(-0.15, -0.44, 0.46))
+_eye_r = sphere(0.055, segs=10, rings=8, at=(0.15, -0.44, 0.46))
+slime_eyes = _eye_l | add(_eye_r) | mat("slime_eyes", color=(1.0, 0.92, 0.25), metallic=0.1, roughness=0.15, emissive=(1.0, 0.75, 0.08)) | unwrap()

@@ -1,0 +1,14 @@
+# Dungeon Escape — Arcane Familiar Spirit Companion
+units("m")
+
+_core_up = cone(0.16, 0.01, 0.24, segs=6, z0=0.0)
+_core_dn = cone(0.16, 0.01, 0.24, segs=6, rot=(180, 0, 0), at=(0, 0, 0.0))
+_wisps = [
+    sphere(0.055, segs=10, rings=8, at=(0.28 * cos(i * 2 * pi / 3), 0.28 * sin(i * 2 * pi / 3), 0.04 * (i - 1)))
+    for i in range(3)
+]
+familiar_core = _core_up | add(_core_dn) | add(_wisps) | mat("spirit_core", color=(0.48, 0.92, 1.0), metallic=0.10, roughness=0.08, emissive=(0.38, 0.86, 1.0)) | unwrap()
+
+_ring_a = torus(0.24, 0.018, segs=20, rings=8, rot=(34, 0, 0), at=(0, 0, 0))
+_ring_b = torus(0.24, 0.018, segs=20, rings=8, rot=(-34, 0, 90), at=(0, 0, 0))
+familiar_rings = _ring_a | add(_ring_b) | mat("familiar_gold", color=(0.94, 0.78, 0.34), metallic=0.92, roughness=0.22) | unwrap()

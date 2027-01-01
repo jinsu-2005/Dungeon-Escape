@@ -1,0 +1,13 @@
+# Dungeon Escape — Runic Secret Lever & Standing Fire Brazier
+units("m")
+
+# Part 1: Stone Plinth + Slotted Housing
+_plinth = box(0.54, 0.54, 0.28, z0=0.0) | bevel("top_rim", 0.03)
+_housing = box(0.28, 0.38, 0.26, z0=0.28) | bevel("top_rim", 0.025)
+_slot = box(0.08, 0.30, 0.20, z0=0.36)
+lever_base = _plinth | add(_housing) | cut(_slot) | mat("stone_plinth", color=(0.28, 0.29, 0.34), metallic=0.08, roughness=0.82) | unwrap()
+
+# Part 2: Pivoted Lever Arm (pivot at hinge center z=0.38)
+_rod = cyl(0.026, 0.68, segs=10, z0=0.36)
+_handle = sphere(0.072, segs=12, rings=8, at=(0, 0, 1.06))
+lever_arm = _rod | add(_handle) | mat("lever_iron_ruby", color=(0.82, 0.18, 0.18), metallic=0.55, roughness=0.28, emissive=(0.45, 0.05, 0.05)) | unwrap() | pivot((0, 0, 0.38))

@@ -1,0 +1,19 @@
+# Dungeon Escape — Champion's Trial Octagonal Arena Brazier (Refined symmetric fins)
+units("m")
+
+_step1 = cyl(1.15, 0.16, segs=8, z0=0.0) | bevel("top_rim", 0.03)
+_step2 = cyl(0.86, 0.18, segs=8, z0=0.16) | bevel("top_rim", 0.025)
+_pillar = cone(0.46, 0.34, 0.72, segs=8, z0=0.34)
+_bowl = cone(0.32, 0.72, 0.42, segs=8, z0=1.02)
+_hollow = cone(0.24, 0.62, 0.32, segs=8, z0=1.14)
+brazier_stone = _step1 | add(_step2) | add(_pillar) | add(_bowl) | cut(_hollow) | mat("obsidian_stone", color=(0.18, 0.17, 0.22), metallic=0.25, roughness=0.72) | unwrap()
+
+_rim = torus(0.70, 0.052, segs=24, rings=8, at=(0, 0, 1.44))
+_fin_x0 = box(0.20, 0.09, 0.48, at=(0.56, 0, 1.18))
+_fin_x1 = box(0.20, 0.09, 0.48, at=(-0.56, 0, 1.18))
+_fin_y0 = box(0.09, 0.20, 0.48, at=(0, 0.56, 1.18))
+_fin_y1 = box(0.09, 0.20, 0.48, at=(0, -0.56, 1.18))
+brazier_gold = _rim | add(_fin_x0) | add(_fin_x1) | add(_fin_y0) | add(_fin_y1) | mat("champion_gold", color=(0.88, 0.66, 0.20), metallic=0.90, roughness=0.24) | unwrap()
+
+_coals = ellipsoid(0.56, 0.56, 0.20, at=(0, 0, 1.34))
+brazier_embers = _coals | mat("trial_flame", color=(1.0, 0.38, 0.08), metallic=0.05, roughness=0.50, emissive=(1.0, 0.32, 0.05)) | unwrap()

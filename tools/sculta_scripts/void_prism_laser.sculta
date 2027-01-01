@@ -1,0 +1,19 @@
+# Dungeon Escape — Void Prism Laser Emitter (Act VII Astral Citadel)
+units("m")
+
+_plinth = cyl(0.68, 0.22, segs=8, z0=0.0) | bevel("top_rim", 0.03)
+_pedestal = cone(0.46, 0.32, 0.72, segs=8, z0=0.22)
+_collar = torus(0.36, 0.055, segs=16, rings=8, at=(0, 0, 0.94))
+_fins = [
+    box(0.08, 0.26, 0.66, rot=(0, 0, i * 90), at=(0.44 * cos(i * pi / 2), 0.44 * sin(i * pi / 2), 0.62))
+    for i in range(4)
+]
+prism_base = _plinth | add(_pedestal) | add(_collar) | add(_fins) | mat("astral_obsidian", color=(0.13, 0.14, 0.24), metallic=0.84, roughness=0.28) | unwrap()
+
+_ring_a = torus(0.44, 0.028, segs=24, rings=8, rot=(28, 0, 0), at=(0, 0, 1.56))
+_ring_b = torus(0.44, 0.028, segs=24, rings=8, rot=(-28, 0, 90), at=(0, 0, 1.56))
+prism_gold = _ring_a | add(_ring_b) | mat("celestial_gold", color=(0.94, 0.78, 0.34), metallic=0.92, roughness=0.22) | unwrap()
+
+_prism_up = cone(0.26, 0.01, 0.48, segs=6, z0=1.56)
+_prism_dn = cone(0.26, 0.01, 0.48, segs=6, rot=(180, 0, 0), at=(0, 0, 1.56))
+prism_crystal = _prism_up | add(_prism_dn) | mat("void_crystal", color=(0.56, 0.86, 1.0), metallic=0.14, roughness=0.08, emissive=(0.42, 0.78, 1.0)) | unwrap()

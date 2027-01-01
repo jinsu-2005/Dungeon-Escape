@@ -1,0 +1,15 @@
+# Dungeon Escape — Frost Lich Sovereign Glacial Scepter (Act IV Boss Weapon)
+units("m")
+
+_shaft = cyl(0.030, 1.96, segs=10, z0=0.0)
+_pommel = cone(0.065, 0.01, 0.24, segs=6, rot=(180, 0, 0), at=(0, 0, 0.02))
+_guard = torus(0.09, 0.022, segs=16, rings=8, at=(0, 0, 1.68))
+scepter_silver = _shaft | add(_pommel) | add(_guard) | mat("frost_silver", color=(0.72, 0.82, 0.94), metallic=0.88, roughness=0.22) | unwrap()
+
+_c_low = cone(0.02, 0.16, 0.28, segs=6, z0=1.70)
+_c_high = cone(0.16, 0.01, 0.44, segs=6, z0=1.98)
+_fins = [
+    cone(0.06, 0.008, 0.36, segs=5, rot=(28, 0, i * 90), at=(0.12 * cos(i * pi / 2), 0.12 * sin(i * pi / 2), 1.88))
+    for i in range(4)
+]
+scepter_ice = _c_low | add(_c_high) | add(_fins) | mat("glacial_crystal", color=(0.35, 0.92, 1.0, 0.90), metallic=0.15, roughness=0.10, alpha=0.90, emissive=(0.24, 0.82, 1.0)) | unwrap()

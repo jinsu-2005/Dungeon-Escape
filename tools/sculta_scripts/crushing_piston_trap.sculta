@@ -1,0 +1,13 @@
+# Dungeon Escape — Foundry Crushing Piston Smasher
+# Two parts: piston_frame (static floor/column guide) & piston_head (animated vertically)
+units("m")
+
+_pad = box(1.90, 1.90, 0.08, z0=0.0) | bevel("top_rim", 0.02)
+_posts = [box(0.20, 0.20, 3.60, at=(sx, sy, 1.84)) for sx in [-0.82, 0.82] for sy in [-0.82, 0.82]]
+_crown = box(1.96, 1.96, 0.32, at=(0, 0, 3.68)) | bevel("all", 0.03)
+piston_frame = _pad | add(_posts) | add(_crown) | mat("gantry_iron", color=(0.18, 0.18, 0.22), metallic=0.82, roughness=0.38) | unwrap()
+
+_block = box(1.42, 1.42, 0.84, z0=0.08) | bevel("all", 0.04)
+_rod = cyl(0.18, 2.60, segs=12, z0=0.90)
+_studs = [cone(0.09, 0.02, 0.14, segs=6, rot=(180, 0, 0), at=(sx, sy, 0.08)) for sx in [-0.45, 0.45] for sy in [-0.45, 0.45]]
+piston_head = _block | add(_rod) | add(_studs) | mat("crusher_steel", color=(0.46, 0.44, 0.48), metallic=0.88, roughness=0.28) | unwrap()

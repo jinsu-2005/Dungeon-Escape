@@ -1,0 +1,15 @@
+# Dungeon Escape — Standing Dungeon Fire Brazier
+units("m")
+
+_foot = cyl(0.44, 0.10, segs=8, z0=0.0) | bevel("top_rim", 0.02)
+_legs = [
+    cyl(0.045, 0.86, segs=8, z0=0.08, at=(0.24 * cos(i * 2 * pi / 3), 0.24 * sin(i * 2 * pi / 3), 0.08))
+    for i in range(3)
+]
+_bowl_outer = cone(0.24, 0.48, 0.34, segs=10, z0=0.86)
+_bowl_inner = cone(0.18, 0.41, 0.28, segs=10, z0=0.95)
+_rim = torus(0.46, 0.04, segs=20, rings=8, at=(0, 0, 1.20))
+brazier_iron = _foot | add(_legs) | add(_bowl_outer) | cut(_bowl_inner) | add(_rim) | mat("wrought_iron", color=(0.15, 0.16, 0.19), metallic=0.84, roughness=0.38) | unwrap()
+
+_coal_mound = ellipsoid(0.36, 0.36, 0.14, at=(0, 0, 1.12))
+brazier_coals = _coal_mound | mat("glowing_coals", color=(1.0, 0.36, 0.06), metallic=0.05, roughness=0.65, emissive=(1.0, 0.32, 0.04)) | unwrap()

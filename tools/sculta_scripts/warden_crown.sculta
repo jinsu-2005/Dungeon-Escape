@@ -1,0 +1,13 @@
+# Dungeon Escape — Obsidian Warden Boss Crown (head attachment)
+units("m")
+
+_band = pipe(0.27, 0.22, 0.12, segs=12, z0=0.0)
+_front_horn = cone(0.055, 0.008, 0.34, segs=6, z0=0.10, at=(0, -0.24, 0.10))
+_side_horns = [
+    cone(0.045, 0.008, 0.26, segs=6, z0=0.10, at=(0.24 * cos(i * pi / 3), 0.24 * sin(i * pi / 3), 0.10))
+    for i in range(6)
+]
+warden_crown = _band | add(_front_horn) | add(_side_horns) | mat("obsidian_metal", color=(0.12, 0.11, 0.16), metallic=0.88, roughness=0.28) | unwrap()
+
+_gem = cone(0.045, 0.005, 0.12, segs=6, z0=0.05, at=(0, -0.275, 0.05))
+crown_gem = _gem | mat("ember_gem", color=(1.0, 0.25, 0.12), metallic=0.1, roughness=0.12, emissive=(1.0, 0.22, 0.06)) | unwrap()
