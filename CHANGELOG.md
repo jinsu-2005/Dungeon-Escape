@@ -1,0 +1,68 @@
+# Dungeon Escape — Changelog
+
+## [3.1.0] — Dual-Platform Polish, All-Ages UI, Wayfinder Map, Combat Feel & Cinematic Ending
+### Added & Improved
+- **Strict Windows Desktop vs. Android Release Separation (`SaveManager`, `export_presets.cfg`, `MenusOverlay`, `GameHUD`, `MainMenu`):**
+  - Separate export presets and output binaries: `builds/desktop/DungeonEscape_Windows.exe` (`desktop_release` feature tag, `146.77 MB`) and `builds/android/DungeonEscape_Android.apk` (`android_release` feature tag, `69.59 MB`, aligned & apksigner-verified).
+  - Desktop builds show Windows Edition branding, Mouse Speed, Desktop Graphics (`Low/Medium/High/Ultra`), Button Prompts, `[F3]` FPS Counter, Keyboard Controls, and `Exit Game` — with zero mention of Android or Touch controls.
+  - Android builds show Android Edition branding, Camera Look Speed, Mobile Graphics (`Battery Saver/Balanced/High`), larger platform-scaled typography (`UITheme.fs()` +3px) & `48px+` touch targets (`UITheme.btn_h()`), clickable bottom-center `"Tap to ..."` prompts (`SaveManager.format_prompt()`), clickable Minimap/Guide/Overdrive panels, and an ergonomic zero-overlap `TouchControls` layout (`MAP / HERO / BAG / MENU` cleanly to the left of the Minimap, thumbstick bottom-left, combat arc & skill row bottom-right) — with zero mention of Keyboard, Mouse, `[F3]`, or Desktop keys.
+- **Minimal, All-Ages English Copy & High-Contrast Gradient UI (`UITheme`, Progression, Quests & Interactables):**
+  - Shortened all verbose descriptions, NPC dialogues, quest goals, Lore Tomes, Bestiary tips, weapon/armor/rune summaries, and Feats of Valor to crisp, easy-to-read English across `skill_tree_system.gd`, `equipment_system.gd`, `crafting_system.gd`, `achievement_system.gd`, `quest_system.gd`, `game_manager.gd`, and all 9 interactable scripts.
+  - Added gradient headers (`UITheme.make_gradient_header()`), drop-shadowed dark-midnight panels, and high-contrast gold/ivory/sky/emerald/coral text colors.
+- **BFS Wayfinder, Upgraded Minimap, 3D Floor Guide Chevron & Full Dungeon Map (`DungeonData`, `GameHUD`, `FullMapOverlay`, `PlayerController`):**
+  - Added shortest-path BFS routing (`DungeonData.find_bfs_path()`, `get_active_goal_info()`, `get_wayfinder_step()`) guiding players step-by-step toward the next key, gate, boss, or portal.
+  - Upgraded `DungeonMinimap` with corridor lines, player facing triangle, Waystone cyan diamonds, Boss red squares, pulsing Gold Goal ring, and click/tap-to-open Full Map.
+  - Added full-screen interactive `FullMapOverlay` (`[M]` on Desktop or tap `MAP`/Minimap/Guide on Android) and a glowing golden 3D Floor Guide Chevron orbiting Alden's feet toward the next doorway.
+- **Anti-Zoom Combat Camera & Active Enemy Combat Fixes (`PlayerController`, `EnemyBase`, `ArcaneFamiliar`, Act I Foes):**
+  - Overhauled the 3rd-person camera rig (`camera_pivot.y = 2.05`, shoulder offset `(0.32, 0.12, 0.0)`, `spring_length` `6.4m` explore / `7.2m` combat / `8.2m` boss, `arm_shape.radius = 0.16`, `fov 68°–72°`, anti-clip pitch lift near walls, and softer lock-on yaw tracking) to eliminate cramped over-zooming during fights.
+  - Fixed frozen/passive enemies dying without attacking: `EnemyBase.take_damage()` now immediately activates `ai_active = true`, wakes `IDLE`/`PATROL` foes into `CHASE`, and alerts allies within `7.5m`; added `2.8s` post-stagger hyper-armor (bypassed by Perfect Parry `force_stagger = true`), warm amber attack windup flashes, tuned Act I durability/poise (`SkeletonWarrior`, `CryptRogue`, `DungeonSlime`), and added `ai_active` + LOS raycast checks to `ArcaneFamiliar`.
+- **Cinematic Dawn Ending & True 6-Boss Secret Ending (`EndingSequence`, `EscapePortal`, `GameSession`):**
+  - Stepping into the unsealed Escape Portal hides the HUD and plays a live 3.4-second 3D Golden Dawn Ascension Cutscene (`Skip >>`) followed by a 3-slide epilogue celebrating rescued allies (*Vex*, *Eldrin*, *Lyra*, *Torin*, *Morwen*), Hero Grade calculation (`S+ / S / A / B`), **Normal Ending** (*Dawn of Freedom*) vs. **True Secret Ending** (*Sovereign of the Seven Vaults* when all 6 Dungeon Bosses are defeated), and `Keep Exploring` free-roam / `New Game+` / `Main Menu`.
+- **Verification:** `0` errors/warnings in `446` files, `79/79` scripts compiled (`0` broken), `0` unknown audio buses, **`206/206`** unit/integration tests, **`50/50`** 7-Act Desktop E2E tests, 10 live Vulkan 1.4.341 Forward+ GPU renders (`qa_v31_01..10.png` covering Desktop, Android preview, Full Map, Hero Book, Settings, Dawn Cutscene, and `S+` Legend Card), standalone Windows EXE smoke test (`EXIT=0`), and signed Android APK (`EXIT=0`).
+
+## [3.0.0] — The Blighted & Astral Expansion (Acts VI–VII, Overdrive, Alchemy, Familiar, Waystones & Achievements)
+### Added
+- **16 New Handcrafted Rooms (36 → 52 Total, 58 DoorGates, 0 Overlaps, 100% Reachable):**
+  - *Act VI: The Blighted Mire* (Rooms 37–44, south of Trap Hall) with `toxic_mire.gdshader` bubbling poison pools, destructible Sculta `PlagueCauldron` totems, curated KayKit Halloween graveyard/swamp props, *Alchemist Morwen* hub, and *The Matriarch's Bog*.
+  - *Act VII: The Astral Citadel* (Rooms 45–52, north of Mirror-Ice Gallery) with `astral_starfield.gdshader` cosmic floor panels, sweeping Sculta `VoidLaserTrap` prism emitters, and *The Astral Sanctum*.
+- **6 New Watertight Sculta 3D Models (17 → 23 Total):** `plague_cauldron.glb`, `void_prism_laser.glb`, `astral_greatspear.glb`, `seraph_wings.glb`, `waystone_teleporter.glb`, `spectral_familiar.glb`.
+- **3 New Shaders (8 → 11 Total):** `toxic_mire.gdshader`, `astral_starfield.gdshader`, and `screen_fx.gdshader` (`ScreenFXOverlay` for crimson damage vignette, low-HP heartbeat, golden Overdrive edge surge, and parry/shatter impact flashes).
+- **Combat Style Rank (`D → SSS`) & Sovereign Overdrive (`ComboStyleSystem`):** Move-variety scoring, up to `+20%` damage & `+35%` Gold/XP multiplier, and `[5]`/`[B]`/Touch `ULT` 10-second golden surge (`+35%` DMG, `+22%` Speed, `+40%` Cooldown speed, free dodges).
+- **Alchemy Brewing & Weapon Tempering (`CraftingSystem`):** 5 dungeon crafting materials, 6 Alchemy recipes (adding *Purifying Mire Elixir* & *Astral Overdrive Draft*), and Weapon Tempering up to `+5` (`+40%` weapon damage).
+- **Arcane Familiar Companion (`ArcaneFamiliar`):** Orbiting Sculta spirit companion with 3 switchable combat stances (*Ember Wisp*, *Rime Sprite*, *Aegis Sentinel*).
+- **Waystone Fast-Travel Network (`WaystonePedestal`):** 7 Shrine Waystones across Acts I–VII with teleportation directly inside the Shrine Sanctuary modal.
+- **20 Feats of Valor Achievements (`AchievementSystem`):** Live golden HUD unlock banners and `+2%` passive Gold & XP bonus per unlocked feat (up to `+40%`).
+- **2 New Playable Weapons (8 → 10 Total) & 2 New Armor Sets (15 → 21 Pieces / 7 Sets):** *Venomfang Cleaver & Mire Shield*, *Starlight Astral Greatspear*, *Blighted Stalker* (Epic, 2pc Poison Immunity + 3pc Mire Siphon), and *Celestial Seraph* (Mythic, 2pc Overdrive Charge + 3pc Starfall Nova).
+- **4 New Enemies & 2 New 3-Phase Act Bosses (14 → 20 Total Species):** *Blighted Alchemist*, *Swamp Mire Behemoth*, *Astral Citadel Sentinel*, *Astral Void Weaver*, **The Blighted Matriarch** (healing Plague Cauldrons), and **The Astral Seraph** (Seraph Wings, Starfall telegraphs & Sentinel summons).
+- **Expanded Quests, Codex, Endgame & Audio:** 4th Hub NPC *Alchemist Morwen* (12 → **16 Quests**, 16 → **20 Lore Tomes**, 14 → **20 Bestiary Species**), **6-Tab `CharacterTomeUI`** (+Tab 5 *Alchemy & Forge* + Tab 6 *Feats of Valor*), **6-Boss Rush Gauntlet**, 5-biome **Endless Abyss**, `"mire"` & `"astral"` reverb presets, and atomic **Save v4** (`v1 → v2 → v3 → v4` migration).
+- **Verification:** `77/77` scripts compiled (`0` broken), `0` errors in `442` project files, `186/186` unit/integration tests, `48/48` 7-Act Desktop E2E tests, 8 live Vulkan Forward+ Ultra visual QA captures (`qa_v3_01..08.png`), standalone `DungeonEscape.exe` (139.9 MB) + signed `DungeonEscape_debug.apk` (66.3 MB). Codebase grew to **23,645 LOC** across **123 files**.
+
+## [2.0.0] — Complete 5-Act RPG Expansion (Milestones 2–5)
+### Added
+- **20 New Handcrafted Rooms (16 → 36 Total, 40 DoorGates):**
+  - *Act IV: The Frozen Catacombs* (Rooms 17–26) with `glacial_ice.gdshader` slippery ice physics, shatterable `GlacialObelisk` spires, Sculta `PendulumTrap` swinging scythes, *Archivist Lyra*, and *Throne of Permafrost*.
+  - *Act V: The Abyssal Forge* (Rooms 27–36) with `forge_slag_conveyor.gdshader` directional conveyor push belts, Sculta `FlameJetTrap` fire vents, Sculta `PistonTrap` foundry smashers, *Master Blacksmith Torin*, and *The Core Crucible*.
+- **6 New Watertight Sculta 3D Models (11 → 17 Total):** `frost_crown_scepter.glb`, `forge_golem_core.glb`, `pendulum_scythe_trap.glb`, `flame_jet_pillar.glb`, `crushing_piston_trap.glb`, `glacial_obelisk.glb`.
+- **3 New Dual-Renderer Spatial Shaders (5 → 8 Total):** `glacial_ice.gdshader`, `forge_slag_conveyor.gdshader`, `status_aura.gdshader`.
+- **Elemental Status Effects Engine (`StatusComponent`):** Burn (fire DoT), Frostbite (slow + 3-stack SHATTER AoE burst), Poison (acid DoT + armor shred + healing reduction), Bleed (3-stack HEMORRHAGE %HP burst), Electrocuted, Phantom Haste, and Superheated.
+- **XP, Leveling (Lv 1–35) & 3-Branch Skill Trees (`SkillTreeSystem`):** 18 multi-rank nodes across *Vanguard* (`Earthshatter`), *Pyromancer* (`Meteor Surge`), and *Frostblade* (`Blizzard Tempest`) with full Respec.
+- **4 New Playable Weapons (4 → 8 Total):** *Twin Shadowfang Daggers*, *Dwarven Siege Arbalest* (piercing bolts + 3-bolt explosive spread), *Frostmourne Runeblade & Spiked Aegis*, and *Vulcan's Mythic Anvil Maul*.
+- **3-Slot Equippable Armor & 2-Socket Weapon Rune Enchanting (`EquipmentSystem`):** 15 armor pieces across 5 sets with live 3D Knight visual tinting & 2pc/3pc Set Bonuses; 6 Rune types across 5 Rarity tiers with color-coded vertical beam pillars, Chain Lightning procs, and 3-to-1 Rune Fusion.
+- **4 New Enemy Archetypes & 2 New 3-Phase Act Bosses:** *Frost Wraith*, *Plague Stalker*, *Shadow Assassin* (`Rogue_Hooded.glb`), *Cinder Juggernaut*, **The Frost Lich Sovereign** (Permafrost Ward Obelisk mechanic), and **The Infernal Forge Golem** (Frostbite-quenchable Superheated Carapace).
+- **Quest, Dialogue, Lore Codex & Bestiary Engine (`QuestSystem`):** 3 Hub NPCs (*Torin*, *Lyra*, *Vex*), 12 Quests/Bounties, 16 Lore Tome Pedestals, and 14-species Bestiary Mastery (`+8%` damage).
+- **Endgame Replay Modes:** Procedural **Endless Abyss Mode** (`scenes/endless_abyss.tscn`, 5 Floor Affixes, rotating Boss floors, leaderboard), **Boss Rush Gauntlet** (`scenes/boss_rush.tscn`, 4-boss Colosseum, split timer, Bronze/Silver/Gold/Mythic medals), and **New Game+** (`ng_plus_tier` scaling + Elite enemy promotion).
+- **UI, Audio & Platform Polish:** 4-tab `CharacterTomeUI` (`[U]`), adaptive combat music & biome `AudioEffectReverb` presets (*Vault*, *Ice*, *Foundry*), dynamic Keyboard/Xbox/PlayStation/Touch prompt glyphs, Keyboard Rebinding in Settings, `F3` Performance Telemetry Overlay (`ProfilerOverlay`), Save **v3** (`v1 → v2 → v3` migration), and expanded Android Touch Controls (`TOME`, `S1–S4`).
+- **Verification:** `63/63` scripts compiled (`0` broken), `0` project/audio errors, `130/130` unit/integration tests, `37/37` 5-Act Desktop E2E tests, 8 live Vulkan Forward+ Ultra visual QA captures, standalone `DungeonEscape.exe` (139.3 MB) + `DungeonEscape_debug.apk` (65.7 MB). Codebase grew to **19,329 LOC** across **99 files**.
+
+## [1.1.0] — Milestone 1: Ultra Graphics, Deep Combat & Expanded Vaults
+### Added
+- Created `EXPANSION_IMPLEMENTATION_PLAN.md` mapping Milestones 1–5 while preserving Android compatibility.
+- Switched Desktop rendering to **Forward+ Ultra** with automatic Mobile Vulkan guards, 5 custom spatial shaders, floor scorch decals, 2 Sculta GLBs, Mana, 4 Active Skills, Lock-On, 4 Weapons, 4 Passive Relics, Merchant Eldrin, ranged enemies, Mid-Boss *Crypt Necrolord*, 16 handcrafted rooms, Save v2, and Desktop E2E tests (`68/68` unit + `30/30` E2E).
+
+## [1.0.0] — Release Candidate (Phases 1–7 Complete)
+### Added
+- Curated CC0 KayKit, Poly Haven, Kenney & OGA assets, 9 watertight Sculta GLBs, 12-room interconnected dungeon, 4 enemies + final boss *Obsidian Warden*, atomic Save v1, Android touch HUD, and verified Windows/Android exports (`51/51` tests).
+
+## [0.0.1] — Phase 0: Audit, Discovery & Architecture
+### Added
+- Audited environment, installed `sculta-3d@0.6.0` locally in `tools/sculta/`, created `.gdignore` workspace isolation, and authored initial project docs.
