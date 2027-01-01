@@ -360,6 +360,27 @@ func _sync_weapon_visuals(weapon_id: String) -> void:
 			(mat as StandardMaterial3D).albedo_color = Color(w.trail_color.r, w.trail_color.g, w.trail_color.b, 0.45)
 
 
+static func _tint_textured_weapon(mi: MeshInstance3D, tint: Color, met: float, rough: float, glint: Color = Color.BLACK, glint_e: float = 0.0) -> void:
+	if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
+		return
+	if not mi.has_meta("orig_wep_mat"):
+		var base := mi.get_active_material(0)
+		if base != null:
+			mi.set_meta("orig_wep_mat", base.duplicate())
+	var orig := mi.get_meta("orig_wep_mat", null) as StandardMaterial3D
+	var mat := (orig.duplicate() as StandardMaterial3D) if orig != null else StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.metallic = met
+	mat.roughness = rough
+	if glint_e > 0.01:
+		mat.emission_enabled = true
+		mat.emission = glint
+		mat.emission_energy_multiplier = glint_e
+	else:
+		mat.emission_enabled = false
+	mi.set_surface_override_material(0, mat)
+
+
 static func apply_sword_visuals_to_knight(knight_root: Node3D, weapon_id: String) -> void:
 	if knight_root == null:
 		return
@@ -367,52 +388,38 @@ static func apply_sword_visuals_to_knight(knight_root: Node3D, weapon_id: String
 		var n := knight_root.find_child(node_name, true, false) as Node3D
 		if n:
 			n.visible = false
+			if n is MeshInstance3D:
+				(n as MeshInstance3D).material_override = null
+				(n as MeshInstance3D).set_surface_override_material(0, null)
 
 	var sword_1h := knight_root.find_child("1H_Sword", true, false) as MeshInstance3D
 	var sword_2h := knight_root.find_child("2H_Sword", true, false) as MeshInstance3D
-	if sword_1h != null:
-		sword_1h.material_override = null
-	if sword_2h != null:
-		sword_2h.material_override = null
-
 	var wid := GameManager.normalize_weapon_id(weapon_id)
 	match wid:
 		"rare_sword":
-			if sword_2h:
-				sword_2h.visible = true
-				var rmat := StandardMaterial3D.new()
-				rmat.albedo_color = Color(0.54, 0.84, 1.0)
-				rmat.metallic = 0.86
-				rmat.roughness = 0.18
-				rmat.emission_enabled = true
-				rmat.emission = Color(0.20, 0.62, 1.0)
-				rmat.emission_energy_multiplier = 0.95
-				sword_2h.material_override = rmat
-		"epic_sword":
 			if sword_1h:
 				sword_1h.visible = true
-				var emat := StandardMaterial3D.new()
-				emat.albedo_color = Color(0.84, 0.56, 1.0)
-				emat.metallic = 0.88
-				emat.roughness = 0.14
-				emat.emission_enabled = true
-				emat.emission = Color(0.72, 0.28, 1.0)
-				emat.emission_energy_multiplier = 1.45
-				sword_1h.material_override = emat
-			var spk := knight_root.find_child("Spike_Shield", true, false) as Node3D
+				_tint_textured_weapon(sword_1h, Color(0.72, 0.90, 1.0), 0.78, 0.22, Color(0.18, 0.56, 1.0), 0.14)
+			var rnd := knight_root.find_child("Round_Shield", true, false) as MeshInstance3D
+			if rnd:
+				rnd.visible = true
+				_tint_textured_weapon(rnd, Color(0.74, 0.88, 1.0), 0.62, 0.30)
+		"epic_sword":
+			if sword_2h:
+				sword_2h.visible = true
+				_tint_textured_weapon(sword_2h, Color(0.80, 0.64, 1.0), 0.82, 0.20, Color(0.56, 0.22, 0.95), 0.18)
+			var spk := knight_root.find_child("Spike_Shield", true, false) as MeshInstance3D
 			if spk:
 				spk.visible = true
+				_tint_textured_weapon(spk, Color(0.58, 0.48, 0.78), 0.72, 0.28)
 		"legendary_sword":
 			if sword_2h:
 				sword_2h.visible = true
-				var lmat := StandardMaterial3D.new()
-				lmat.albedo_color = Color(1.0, 0.88, 0.44)
-				lmat.metallic = 0.94
-				lmat.roughness = 0.14
-				lmat.emission_enabled = true
-				lmat.emission = Color(1.0, 0.72, 0.16)
-				lmat.emission_energy_multiplier = 1.85
-				sword_2h.material_override = lmat
+				_tint_textured_weapon(sword_2h, Color(1.0, 0.90, 0.54), 0.88, 0.18, Color(1.0, 0.72, 0.16), 0.20)
+			var rect_sh := knight_root.find_child("Rectangle_Shield", true, false) as MeshInstance3D
+			if rect_sh:
+				rect_sh.visible = true
+				_tint_textured_weapon(rect_sh, Color(1.0, 0.88, 0.58), 0.78, 0.24)
 		_:
 			if sword_1h:
 				sword_1h.visible = true

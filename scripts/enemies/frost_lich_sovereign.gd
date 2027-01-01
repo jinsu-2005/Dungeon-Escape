@@ -46,23 +46,18 @@ func _setup_visuals() -> void:
 	_attach_to_bone("handslot.r", "res://assets/models/sculta/frost_crown_scepter.glb", 1.0, Vector3(88.0, 0.0, 0.0), Vector3(0.0, 0.06, 0.10))
 
 	if model_node:
-		var rime_robe := StandardMaterial3D.new()
-		rime_robe.albedo_color = Color(0.14, 0.34, 0.56)
-		rime_robe.metallic = 0.55
-		rime_robe.roughness = 0.24
-		rime_robe.emission_enabled = true
-		rime_robe.emission = Color(0.20, 0.72, 1.0)
-		rime_robe.emission_energy_multiplier = 0.55
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("scepter") and not mi.name.contains("Eyes"):
-				mi.material_override = rime_robe
-		var eyes := model_node.find_child("Skeleton_Mage_Eyes", true, false) as MeshInstance3D
-		if eyes:
-			var em := StandardMaterial3D.new()
-			em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			em.albedo_color = Color(0.45, 0.96, 1.0)
-			eyes.material_override = em
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.90, 0.98, 1.0),
+			"hat": Color(0.18, 0.48, 0.92),
+			"body": Color(0.28, 0.72, 0.94),
+			"limbs": Color(0.72, 0.90, 1.0),
+			"cape": Color(0.12, 0.34, 0.68),
+			"eyes": Color(0.45, 0.98, 1.0),
+			"accent_emit": Color(0.18, 0.74, 1.0),
+			"accent_energy": 0.18,
+			"metallic": 0.52,
+			"roughness": 0.26,
+		})
 
 	_shield_sphere = MeshInstance3D.new()
 	var sph := SphereMesh.new()

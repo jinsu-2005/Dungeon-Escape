@@ -53,9 +53,13 @@ const ARMOR_DB: Dictionary = {
 		"spell_bonus": 0.0,
 		"crit_bonus": 0.0,
 		"move_bonus": 0.0,
-		"tint": Color(0.95, 0.96, 1.0),
-		"metallic": 0.55,
-		"roughness": 0.45,
+		"tint": Color(1.0, 1.0, 1.0),
+		"helm_tint": Color(1.0, 1.0, 1.0),
+		"limb_tint": Color(0.95, 0.96, 1.0),
+		"cape_keep_orig": true,
+		"cape_color": Color(0.76, 0.14, 0.16),
+		"metallic": 0.42,
+		"roughness": 0.48,
 		"emission": Color(0.0, 0.0, 0.0),
 		"emission_energy": 0.0,
 	},
@@ -65,7 +69,7 @@ const ARMOR_DB: Dictionary = {
 		"set_id": "rare_armor",
 		"rarity": "rare",
 		"display_name": "Rare Armor",
-		"description": "Tempered blue-steel plate with strong defense.",
+		"description": "Royal cobalt-steel plate with frost cape.",
 		"find_hint": "Act II Secret Chest or Buy",
 		"price": 180,
 		"hp_bonus": 95.0,
@@ -76,11 +80,15 @@ const ARMOR_DB: Dictionary = {
 		"spell_bonus": 0.05,
 		"crit_bonus": 0.04,
 		"move_bonus": 0.04,
-		"tint": Color(0.46, 0.76, 1.0),
-		"metallic": 0.82,
-		"roughness": 0.24,
-		"emission": Color(0.20, 0.58, 1.0),
-		"emission_energy": 0.18,
+		"tint": Color(0.64, 0.84, 1.0),
+		"helm_tint": Color(0.80, 0.92, 1.0),
+		"limb_tint": Color(0.50, 0.72, 0.96),
+		"cape_keep_orig": false,
+		"cape_color": Color(0.14, 0.36, 0.78),
+		"metallic": 0.66,
+		"roughness": 0.30,
+		"emission": Color(0.0, 0.0, 0.0),
+		"emission_energy": 0.0,
 	},
 	"epic_armor": {
 		"id": "epic_armor",
@@ -88,7 +96,7 @@ const ARMOR_DB: Dictionary = {
 		"set_id": "epic_armor",
 		"rarity": "epic",
 		"display_name": "Epic Armor",
-		"description": "Runic violet ward plate. Resists Poison & Fire.",
+		"description": "Obsidian-violet plate. Resists Poison & Fire.",
 		"find_hint": "Act V / VI Secret Chest or Buy",
 		"price": 380,
 		"hp_bonus": 170.0,
@@ -99,11 +107,15 @@ const ARMOR_DB: Dictionary = {
 		"spell_bonus": 0.15,
 		"crit_bonus": 0.08,
 		"move_bonus": 0.08,
-		"tint": Color(0.68, 0.44, 0.98),
-		"metallic": 0.88,
-		"roughness": 0.22,
-		"emission": Color(0.66, 0.28, 1.0),
-		"emission_energy": 0.28,
+		"tint": Color(0.46, 0.40, 0.62),
+		"helm_tint": Color(0.60, 0.50, 0.82),
+		"limb_tint": Color(0.36, 0.32, 0.50),
+		"cape_keep_orig": false,
+		"cape_color": Color(0.48, 0.16, 0.76),
+		"metallic": 0.74,
+		"roughness": 0.26,
+		"emission": Color(0.0, 0.0, 0.0),
+		"emission_energy": 0.0,
 	},
 	"legendary_armor": {
 		"id": "legendary_armor",
@@ -111,7 +123,7 @@ const ARMOR_DB: Dictionary = {
 		"set_id": "legendary_armor",
 		"rarity": "legendary",
 		"display_name": "Legendary Armor",
-		"description": "Radiant gold starplate. Top HP, Defense & Attack.",
+		"description": "Royal gold paladin plate & crimson cape.",
 		"find_hint": "Act VII Chest or Buy",
 		"price": 700,
 		"hp_bonus": 260.0,
@@ -122,11 +134,15 @@ const ARMOR_DB: Dictionary = {
 		"spell_bonus": 0.24,
 		"crit_bonus": 0.14,
 		"move_bonus": 0.12,
-		"tint": Color(1.0, 0.86, 0.42),
-		"metallic": 0.94,
-		"roughness": 0.18,
-		"emission": Color(1.0, 0.72, 0.18),
-		"emission_energy": 0.32,
+		"tint": Color(1.0, 0.90, 0.62),
+		"helm_tint": Color(1.0, 0.94, 0.72),
+		"limb_tint": Color(0.88, 0.76, 0.48),
+		"cape_keep_orig": false,
+		"cape_color": Color(0.76, 0.10, 0.14),
+		"metallic": 0.78,
+		"roughness": 0.24,
+		"emission": Color(0.0, 0.0, 0.0),
+		"emission_energy": 0.0,
 	},
 }
 
@@ -319,11 +335,14 @@ func apply_armor_visuals_to_knight(knight_root: Node3D, override_armor_id: Strin
 		return
 	var aid: String = normalize_armor_id(override_armor_id) if not override_armor_id.is_empty() else equipped_armor_id
 	var adef: Dictionary = ARMOR_DB.get(aid, ARMOR_DB["common_armor"])
-	var tint: Color = adef.get("tint", Color.WHITE) as Color
-	var met: float = float(adef.get("metallic", 0.55))
-	var rough: float = float(adef.get("roughness", 0.45))
-	var emis: Color = adef.get("emission", Color.BLACK) as Color
-	var emis_e: float = float(adef.get("emission_energy", 0.0))
+	var body_tint: Color = adef.get("tint", Color.WHITE) as Color
+	var helm_tint: Color = adef.get("helm_tint", body_tint) as Color
+	var limb_tint: Color = adef.get("limb_tint", body_tint) as Color
+	var cape_keep_orig: bool = bool(adef.get("cape_keep_orig", true))
+	var cape_col: Color = adef.get("cape_color", Color(0.76, 0.14, 0.16)) as Color
+	var met: float = float(adef.get("metallic", 0.45))
+	var rough: float = float(adef.get("roughness", 0.42))
+
 	var mesh_names: Array[String] = [
 		"Knight_Helmet", "Knight_Body", "Knight_ArmLeft", "Knight_ArmRight",
 		"Knight_Cape", "Knight_LegLeft", "Knight_LegRight"
@@ -337,16 +356,31 @@ func apply_armor_visuals_to_knight(knight_root: Node3D, override_armor_id: Strin
 			if base_mat != null:
 				mi.set_meta("orig_surface_mat", base_mat.duplicate())
 		var orig := mi.get_meta("orig_surface_mat", null) as StandardMaterial3D
+		if aid == "common_armor":
+			# Classic unpainted silver-steel Knight with original KayKit Crimson Cape!
+			mi.set_surface_override_material(0, orig.duplicate() if orig != null else null)
+			continue
+		if mname == "Knight_Cape":
+			if cape_keep_orig and orig != null:
+				mi.set_surface_override_material(0, orig.duplicate())
+			else:
+				var cmat := StandardMaterial3D.new()
+				cmat.albedo_color = cape_col
+				cmat.metallic = 0.06
+				cmat.roughness = 0.58
+				cmat.emission_enabled = false
+				mi.set_surface_override_material(0, cmat)
+			continue
 		var styled := (orig.duplicate() as StandardMaterial3D) if orig != null else StandardMaterial3D.new()
-		styled.albedo_color = tint
+		if mname == "Knight_Helmet":
+			styled.albedo_color = helm_tint
+		elif mname == "Knight_Body":
+			styled.albedo_color = body_tint
+		else:
+			styled.albedo_color = limb_tint
 		styled.metallic = met
 		styled.roughness = rough
-		if emis_e > 0.01:
-			styled.emission_enabled = true
-			styled.emission = emis
-			styled.emission_energy_multiplier = emis_e
-		else:
-			styled.emission_enabled = false
+		styled.emission_enabled = false
 		mi.set_surface_override_material(0, styled)
 
 

@@ -43,23 +43,18 @@ func _setup_visuals() -> void:
 	_attach_to_bone("handslot.r", "res://assets/models/sculta/forge_golem_core.glb", 1.02, Vector3(86.0, 0.0, 0.0), Vector3(0.0, 0.06, 0.12))
 
 	if model_node:
-		var steel_mat := StandardMaterial3D.new()
-		steel_mat.albedo_color = Color(0.16, 0.13, 0.14)
-		steel_mat.metallic = 0.92
-		steel_mat.roughness = 0.24
-		steel_mat.emission_enabled = true
-		steel_mat.emission = Color(1.0, 0.36, 0.05)
-		steel_mat.emission_energy_multiplier = 0.60
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("maul") and not mi.name.contains("Eyes"):
-				mi.material_override = steel_mat
-		var eyes := model_node.find_child("Skeleton_Warrior_Eyes", true, false) as MeshInstance3D
-		if eyes:
-			var em := StandardMaterial3D.new()
-			em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			em.albedo_color = Color(1.0, 0.55, 0.10)
-			eyes.material_override = em
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.84, 0.70, 0.56),
+			"hat": Color(0.92, 0.54, 0.16),
+			"body": Color(0.32, 0.28, 0.34),
+			"limbs": Color(0.76, 0.42, 0.22),
+			"cape": Color(0.84, 0.22, 0.10),
+			"eyes": Color(1.0, 0.66, 0.12),
+			"accent_emit": Color(1.0, 0.36, 0.06),
+			"accent_energy": 0.22,
+			"metallic": 0.76,
+			"roughness": 0.28,
+		})
 
 	_aura_light = OmniLight3D.new()
 	_aura_light.position = Vector3(0.0, 2.3, 0.0)

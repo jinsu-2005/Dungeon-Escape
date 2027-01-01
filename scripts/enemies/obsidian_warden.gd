@@ -37,28 +37,20 @@ func _init() -> void:
 
 func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Skeleton_Warrior.glb", 1.65)
-	# Apply signature Obsidian & Molten-Ember armor material
+	# Apply layered Obsidian Plate + Gold Trim + Crimson Cape + Blazing Eyes!
 	if model_node:
-		var obs_mat := StandardMaterial3D.new()
-		obs_mat.albedo_color = Color(0.11, 0.10, 0.15)
-		obs_mat.metallic = 0.85
-		obs_mat.roughness = 0.28
-		obs_mat.emission_enabled = true
-		obs_mat.emission = Color(0.55, 0.12, 0.05)
-		obs_mat.emission_energy_multiplier = 0.35
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("Eyes"):
-				mi.material_override = obs_mat
-		var eyes := model_node.find_child("Skeleton_Warrior_Eyes", true, false) as MeshInstance3D
-		if eyes:
-			var eye_mat := StandardMaterial3D.new()
-			eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			eye_mat.albedo_color = Color(1.0, 0.30, 0.10)
-			eye_mat.emission_enabled = true
-			eye_mat.emission = Color(1.0, 0.25, 0.05)
-			eye_mat.emission_energy_multiplier = 3.0
-			eyes.material_override = eye_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.92, 0.86, 0.76),
+			"hat": Color(0.24, 0.20, 0.30),
+			"body": Color(0.28, 0.24, 0.36),
+			"limbs": Color(0.84, 0.62, 0.26),
+			"cape": Color(0.78, 0.12, 0.14),
+			"eyes": Color(1.0, 0.38, 0.08),
+			"accent_emit": Color(0.82, 0.22, 0.06),
+			"accent_energy": 0.18,
+			"metallic": 0.78,
+			"roughness": 0.26,
+		})
 
 	# Attach bespoke Sculta Runic Crown & Colossal Runic Greathammer!
 	_attach_to_bone("head", "res://assets/models/sculta/warden_crown.glb", 1.05, Vector3(0, 0, 0), Vector3(0, 0.38, 0))

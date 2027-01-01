@@ -45,17 +45,18 @@ func _setup_visuals() -> void:
 	_attach_to_bone("handslot.r", "res://assets/models/sculta/necrolord_staff.glb", 1.02, Vector3(88.0, 0.0, 0.0), Vector3(0.0, 0.06, 0.10))
 
 	if model_node:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.14, 0.38, 0.18)
-		mat.metallic = 0.45
-		mat.roughness = 0.28
-		mat.emission_enabled = true
-		mat.emission = Color(0.24, 0.92, 0.28)
-		mat.emission_energy_multiplier = 0.65
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.to_lower().contains("staff"):
-				mi.material_override = mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.90, 0.95, 0.84),
+			"hat": Color(0.56, 0.22, 0.74),
+			"body": Color(0.20, 0.66, 0.36),
+			"limbs": Color(0.30, 0.52, 0.36),
+			"cape": Color(0.42, 0.86, 0.26),
+			"eyes": Color(0.55, 1.0, 0.25),
+			"accent_emit": Color(0.22, 0.82, 0.26),
+			"accent_energy": 0.16,
+			"metallic": 0.28,
+			"roughness": 0.40,
+		})
 
 	if status != null:
 		status.set_resistance("poison", 0.90)

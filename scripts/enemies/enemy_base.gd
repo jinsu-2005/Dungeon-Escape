@@ -643,3 +643,76 @@ func _play_anim(clip_name: String, force_restart: bool = false) -> void:
 	if force_restart:
 		anim_player.stop()
 	anim_player.play(clip_name, 0.10)
+
+
+static func apply_layered_boss_palette(root: Node3D, palette: Dictionary) -> void:
+	if root == null:
+		return
+	var head_col: Color = palette.get("head", Color(0.95, 0.92, 0.86)) as Color
+	var hat_col: Color = palette.get("hat", Color(0.55, 0.55, 0.65)) as Color
+	var body_col: Color = palette.get("body", Color(0.45, 0.45, 0.55)) as Color
+	var limb_col: Color = palette.get("limbs", Color(0.55, 0.55, 0.62)) as Color
+	var cape_col: Color = palette.get("cape", Color(0.70, 0.16, 0.18)) as Color
+	var eye_col: Color = palette.get("eyes", Color(1.0, 0.35, 0.15)) as Color
+	var accent_emit: Color = palette.get("accent_emit", Color.BLACK) as Color
+	var accent_e: float = float(palette.get("accent_energy", 0.0))
+	var met: float = float(palette.get("metallic", 0.55))
+	var rough: float = float(palette.get("roughness", 0.35))
+
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
+			continue
+		var low := mi.name.to_lower()
+		# Preserve bespoke Sculta weapons, wings, and crowns with their native multi-part materials!
+		if low.contains("staff") or low.contains("scepter") or low.contains("maul") or low.contains("hammer") or low.contains("spear") or low.contains("wing") or low.contains("crown") or low.contains("core"):
+			continue
+		if low.contains("eyes"):
+			var em := StandardMaterial3D.new()
+			em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			em.albedo_color = eye_col
+			em.emission_enabled = true
+			em.emission = eye_col
+			em.emission_energy_multiplier = 2.8
+			mi.set_surface_override_material(0, em)
+			continue
+		if low.contains("cloak") or low.contains("cape"):
+			var cmat := StandardMaterial3D.new()
+			cmat.albedo_color = cape_col
+			cmat.metallic = 0.08
+			cmat.roughness = 0.56
+			mi.set_surface_override_material(0, cmat)
+			continue
+		var base_mat := mi.get_active_material(0)
+		var mat := (base_mat.duplicate() as StandardMaterial3D) if (base_mat is StandardMaterial3D) else StandardMaterial3D.new()
+		if low.contains("skull") or low.contains("head") or low.contains("jaw"):
+			mat.albedo_color = head_col
+			mat.metallic = 0.12
+			mat.roughness = 0.55
+			mat.emission_enabled = false
+		elif low.contains("helmet") or low.contains("hat"):
+			mat.albedo_color = hat_col
+			mat.metallic = met
+			mat.roughness = rough
+			if accent_e > 0.01:
+				mat.emission_enabled = true
+				mat.emission = accent_emit
+				mat.emission_energy_multiplier = accent_e
+			else:
+				mat.emission_enabled = false
+		elif low.contains("body"):
+			mat.albedo_color = body_col
+			mat.metallic = met
+			mat.roughness = rough
+			if accent_e > 0.01:
+				mat.emission_enabled = true
+				mat.emission = accent_emit
+				mat.emission_energy_multiplier = accent_e * 0.65
+			else:
+				mat.emission_enabled = false
+		else:
+			mat.albedo_color = limb_col
+			mat.metallic = met * 0.85
+			mat.roughness = rough + 0.08
+			mat.emission_enabled = false
+		mi.set_surface_override_material(0, mat)

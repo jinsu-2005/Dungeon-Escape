@@ -33,23 +33,18 @@ func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Skeleton_Mage.glb", 1.46)
 	_attach_to_bone("handslot.r", "res://assets/models/sculta/necrolord_staff.glb", 1.0, Vector3(90, 0, 0), Vector3(0, 0.08, 0.1))
 	if model_node:
-		var robe_mat := StandardMaterial3D.new()
-		robe_mat.albedo_color = Color(0.18, 0.10, 0.28)
-		robe_mat.metallic = 0.35
-		robe_mat.roughness = 0.45
-		robe_mat.emission_enabled = true
-		robe_mat.emission = Color(0.42, 0.12, 0.68)
-		robe_mat.emission_energy_multiplier = 0.45
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("Eyes") and not mi.name.contains("staff"):
-				mi.material_override = robe_mat
-		var eyes := model_node.find_child("Skeleton_Mage_Eyes", true, false) as MeshInstance3D
-		if eyes:
-			var em := StandardMaterial3D.new()
-			em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			em.albedo_color = Color(0.85, 0.32, 1.0)
-			eyes.material_override = em
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.96, 0.92, 0.84),
+			"hat": Color(0.18, 0.62, 0.48),
+			"body": Color(0.42, 0.24, 0.68),
+			"limbs": Color(0.54, 0.48, 0.72),
+			"cape": Color(0.16, 0.46, 0.36),
+			"eyes": Color(0.45, 1.0, 0.35),
+			"accent_emit": Color(0.28, 0.85, 0.42),
+			"accent_energy": 0.14,
+			"metallic": 0.32,
+			"roughness": 0.42,
+		})
 
 	_aura_light = OmniLight3D.new()
 	_aura_light.position = Vector3(0.0, 2.0, 0.0)

@@ -50,17 +50,18 @@ func _setup_visuals() -> void:
 			var n := model_node.find_child(n_name, true, false) as Node3D
 			if n:
 				n.visible = false
-		var seraph_mat := StandardMaterial3D.new()
-		seraph_mat.albedo_color = Color(0.98, 0.90, 0.62)
-		seraph_mat.metallic = 0.94
-		seraph_mat.roughness = 0.16
-		seraph_mat.emission_enabled = true
-		seraph_mat.emission = Color(0.56, 0.88, 1.0)
-		seraph_mat.emission_energy_multiplier = 0.60
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.to_lower().contains("spear") and not mi.name.to_lower().contains("wing"):
-				mi.material_override = seraph_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(1.0, 0.96, 0.90),
+			"hat": Color(1.0, 0.86, 0.44),
+			"body": Color(0.96, 0.94, 0.88),
+			"limbs": Color(0.76, 0.88, 1.0),
+			"cape": Color(0.26, 0.18, 0.66),
+			"eyes": Color(0.55, 0.94, 1.0),
+			"accent_emit": Color(0.46, 0.82, 1.0),
+			"accent_energy": 0.16,
+			"metallic": 0.72,
+			"roughness": 0.22,
+		})
 
 	_aura_light = OmniLight3D.new()
 	_aura_light.position = Vector3(0.0, 2.5, 0.0)
