@@ -1,6 +1,24 @@
-# Dungeon Escape — Testing & Quality Assurance Report (v3.2.0 Clean & Simple Edition)
+# Dungeon Escape — Testing & Quality Assurance Report (v4.0.0)
 
-## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests
+## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests (v4.0.0)
+
+| Check | Command / Tool | Status | Result |
+|---|---|---|---|
+| Godot Asset & Class Cache Import | `Godot_v4.8-stable_win64_console.exe --headless --import --quit` | **VERIFIED PASS** | Exit 0 (`IconRegistry`, `LoadingOverlay`, 33 `.svg` icons in `assets/icons/`, all models/shaders imported cleanly) |
+| Static Scene/Resource Integrity | `check_godot_project.py "d:\dungeon game"` | **VERIFIED PASS** | Exit 0, `0 errors, 0 warnings in 483 files checked` |
+| GDScript Full Compilation | `check_scripts_compile.gd` (with autoloads) | **VERIFIED PASS** | Exit 0, `scripts checked: 81, broken: 0` |
+| Audio Bus Verification | `check_audio_buses.gd` | **VERIFIED PASS** | Exit 0, `0 unknown bus references` (`Master, Music, SFX, Ambience, UI`) |
+| v4.0 Unit & Integration Suite | `tests/test_suite.tscn` | **VERIFIED PASS** | Exit 0, **`187 passed, 0 failed`**, `0` script errors (4 Swords, 4 Armors, 3 Potions max 10, 8 Gold/Potion quests with NPC auto-unlock & HUD badge claim, 5-Sub-Boss gate on `door_11_12`, 33 SVG icons in `IconRegistry`, Gold Chest `chest_gold_lid` + 2.2m radius, rebalanced Poison + Health Potion cure, MultiMesh + lazy room culling, Save v5 migration, strict Desktop vs. Android separation, EndingSequence) |
+| 7-Act Desktop E2E Playthrough | `tests/test_desktop_e2e.tscn` | **VERIFIED PASS** | Exit 0, **`44 passed, 0 failed`**, `0` script errors (Full 5-Sub-Boss → Final Boss Gate unlock → Obsidian Warden → Escape Portal → Dawn Cutscene → Save v5 reload → New Game+ 1) |
+| Live Vulkan Forward+ GPU Visual QA | `tools/visual_qa.tscn` (`qa_v40_01..06.png`) | **VERIFIED PASS** | 6 live RTX 3050 renders inspected (Windows & Android HUD, Gamified 3D Gear & Shop with head-to-toe Hero Preview and zero weapon stat bars, Quest Claim Modal, 52-room Full Map with green defeated boss checkmark & Final Boss lock). **Measured Performance:** `DrawCalls=400`, `StaticRAM=195.7 MB`, `Nodes=4218`, `LiveEnemies=2` at spawn. |
+
+### Visual QA Polishes Caught & Verified in v4.0.0
+1. **3D Hero Preview Framing (`scripts/ui/menus_overlay.gd`):** First pass slightly cropped the helmet tip/boots (`z = 2.75`); pulled preview camera back to `Vector3(0.0, 1.25, 3.65)` (`fov = 42.0`, looking at `0, 1.05, 0`) and re-verified clean head-to-toe framing in both `qa_v40_02_win_gear.png` and `qa_v40_06_android_gear.png`.
+2. **Full Map Entrance Label Spacing (`scripts/ui/full_map_overlay.gd`):** Nudged `"ENTRANCE"` from `Vector2(7.8, 1.8)` to `Vector2(9.2, 2.2)` and re-verified crisp separation from `"YOU"` in `qa_v40_04_win_map.png`.
+
+---
+
+## Previous Release Verification (v3.2.0 Clean & Simple Edition)
 
 | Check | Command / Tool | Status | Result |
 |---|---|---|---|

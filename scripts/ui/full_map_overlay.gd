@@ -374,7 +374,7 @@ class FullDungeonMapCanvas extends Control:
 				["LAVA FORGE", Vector2(-18.5, -19.2), Color(1.0, 0.60, 0.30)],
 				["ICE VAULTS", Vector2(17.5, -8.0), Color(0.46, 0.90, 1.0)],
 				["CRYPTS", Vector2(-5.5, -13.0), Color(0.84, 0.78, 0.98)],
-				["ENTRANCE", Vector2(7.8, 1.8), UITheme.COL_GOLD],
+				["ENTRANCE", Vector2(9.2, 2.2), UITheme.COL_GOLD],
 				["SWAMP MIRE", Vector2(-8.0, 14.8), Color(0.42, 0.96, 0.52)],
 			]
 			for zt in zone_tags:

@@ -1,5 +1,40 @@
 # Dungeon Escape — Changelog
 
+## [4.0.0] — Icon-Driven Gamified Overhaul, Simplified Gear/Quests, True Boss Progression & Engine Performance Update
+### Simplified & Gamified Gameplay
+- **4 Simple Swords & 4 Simple Armors (`WeaponData`, `EquipmentSystem`, `GameManager`, `PlayerController`):**
+  - Replaced the cluttered 10-weapon / 21-armor / rune-socket spreadsheet with **4 Swords** (`Common Sword`, `Rare Sword`, `Epic Sword`, `Legendary Sword`) and **4 Armors** (`Common Armor`, `Rare Armor`, `Epic Armor`, `Legendary Armor`), color-coded by rarity (Gray, Blue, Purple, Gold).
+  - Every Sword and Armor can be **found in dungeon chests OR bought directly with Gold** in the Gear & Shop screen; duplicate chest finds convert into Gold bonuses.
+- **3 Simple Potions (Max 10 Each) (`ConsumableData`, `GameManager`):**
+  - Streamlined to **Health Potion** (`25 G`, restores 55+ HP & cures Poison/Burn), **Power Potion** (`40 G`, +35% attack & spell damage for 20s), and **Shield Potion** (`40 G`, -35% damage taken + full stamina for 20s), all capped at 10 each with direct `+Buy` & `Use` buttons.
+- **8 Gold & Potion Quests + Instant HUD Claim Badge (`QuestSystem`, `QuestNPC`, `GameHUD`, `MenusOverlay`):**
+  - Simplified to **8 quests** (4 NPCs × 2 quests), rewarding **Gold & Potions only** (no gear locked behind quests). Meeting an NPC or entering their wing unlocks all of that NPC's quests automatically.
+  - Added a dedicated **Quest Scroll icon button** on both Windows & Android HUDs with a glowing pulsing gold badge (`1`, `2`, ...) whenever a quest is ready to claim anywhere via one tap/click.
+- **True 5-Sub-Boss Progression & Floor Arrow Removed (`DungeonData`, `DoorGate`, `FullMapOverlay`, `GameHUD`, `PlayerController`):**
+  - Removed the 3D floor guide chevron (`_guide_chevron`) so exploration feels natural.
+  - Sealed the Final Boss Gate (`door_11_12` → *Obsidian Warden*) until all **5 Sub-Bosses** (*Crypt Necrolord*, *Frost Lich Sovereign*, *Infernal Forge Golem*, *Blighted Matriarch*, *Astral Seraph*) are defeated, displaying crisp green checkmarks on beaten bosses across both the Full Map and Minimap.
+- **Chest & Poison Fixes (`TreasureChest`, `DungeonWorld`, `StatusComponent`, `SwampBehemoth`, `BlightedMatriarch`):**
+  - Fixed Gold Chests (`chest_gold_lid` mesh lookup) and expanded chest interaction radius to `2.2m`; cleaned outdated Act VII `overdrive_draft` chest entries and converted overflow potions to Gold.
+  - Rebalanced Poison damage & duration (`4.0 DPS`, 1-stack cap, `1.5s` cooldown) and made Health Potions immediately cure Poison & Burn.
+
+### Icon-Driven UI & Smooth Android Camera
+- **Custom 33-Icon Fantasy SVG Package (`assets/icons/`, `IconRegistry`):**
+  - Added crisp 64×64 vector SVG icons used across **both Windows & Android**: 4 tiered Swords & Armors, 3 Potions, Heart, Coin, Key, Quest Scroll, Map, Gear, Pause, 4 Skills, Attack, Heavy, Shield, Dodge, Jump, Interact, Lock-On, Boss Crown, and Checkmark.
+- **Gamified 3D Gear & Shop Modal (`MenusOverlay`):**
+  - Live rotating 3D Knight preview showing equipped rarity Sword & Armor tinting head-to-toe, rarity-colored icon cards with **no weapon stat bars**, and instant Equip / Wear / Buy buttons.
+- **Icon-Only Genshin-Style Android Controls & Smooth Camera (`TouchControls`, `PlayerController`):**
+  - Replaced text labels on Android combat buttons & top bar (`Map`, `Gear`, `Quest + badge`, `Pause`) with clean circular SVG icons.
+  - Added full-screen damped touch camera orbit, gentle walking auto-follow, soft combat auto-face on attack, and thumbstick outer-ring auto-sprint.
+
+### Major PC & Android Performance Overhaul + Auto-Save + Loading Screen
+- **Rendering, Culling & Memory Optimization (`DungeonWorld`, `TorchLight`, `SaveManager`, `project.godot`):**
+  - Batched static floor & wall meshes into **`MultiMeshInstance3D`** per room, implemented true room visibility & `PROCESS_MODE_DISABLED` culling (`RoomTriggers` always active), lazy room enemy spawning + distant undamaged mob release, and shared Torch meshes with paused far particles.
+  - Measured live Vulkan Forward+ footprint dropped from ~1 GB RAM / 71 active mobs down to **`195.7 MB` static RAM, `400` draw calls, and `2` active enemies** at spawn.
+  - Balanced PC `High` default (`2048` directional shadows, zero OmniLight shadow maps, SSIL & Volumetric Fog off, VSync + 60 FPS cap) and tuned Android `.mobile` overrides (`0.78` scaling, `1024` shadow atlas, MSAA off, Glow off, `60/45 FPS` cap).
+- **Async Loading Screen & Silent Auto-Save (`LoadingOverlay`, `MainMenu`, `GameSession`, `SaveManager`):**
+  - Added animated `LoadingOverlay` using `ResourceLoader.load_threaded_request` to eliminate Continue/New Game freezes.
+  - Upgraded to **Save v5** (migrating `v1–v4` cleanly) with silent auto-save on room/door transitions, chest opens, quest claims, app pause/background, and window close.
+
 ## [3.2.0] — Clean & Simple Edition (Always-Visible Full Map, One Simple Gear & Shrine UI, Clean HUD)
 ### Simplified & Improved
 - **Always-Visible Full-Blueprint Dungeon Map (`FullMapOverlay` & `GameHUD.DungeonMinimap`):**

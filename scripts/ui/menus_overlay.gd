@@ -481,10 +481,10 @@ func _setup_hero_preview_scene(vp: SubViewport) -> void:
 	vp.add_child(we)
 
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 1.15, 2.75)
-	cam.fov = 40.0
+	cam.position = Vector3(0.0, 1.25, 3.65)
+	cam.fov = 42.0
 	vp.add_child(cam)
-	cam.look_at(Vector3(0.0, 0.95, 0.0), Vector3.UP)
+	cam.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
 
 	var key_l := DirectionalLight3D.new()
 	key_l.rotation_degrees = Vector3(-32.0, 28.0, 0.0)
