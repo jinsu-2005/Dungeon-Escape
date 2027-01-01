@@ -201,9 +201,10 @@ jobs:
           }
           $manifest | Set-Content -Encoding UTF8 "$stage\AppxManifest.xml"
 
-          $sdkBin = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64" -Directory | Sort-Object Name -Descending | Select-Object -First 1
-          $makeappx = Join-Path $sdkBin.FullName "makeappx.exe"
-          $signtool = Join-Path $sdkBin.FullName "signtool.exe"
+          $makeappx = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          if (-not $makeappx) { throw "makeappx.exe not found in Windows Kits" }
+          Write-Host "Using makeappx: $makeappx"
           $msixOut = "dist\Dungeon-Mode-The-Escape-v$ver-Windows-x64.msix"
           & $makeappx pack /d $stage /p $msixOut /o
           if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
@@ -389,13 +390,15 @@ jobs:
           path: |
             /tmp/godot-macos
             ~/Library/Application Support/Godot/export_templates/4.8.stable
-          key: godot-macos-templates-${{ env.GODOT_RELEASE }}
+          key: godot-macos-arm64-templates-${{ env.GODOT_RELEASE }}
 
       - name: Download Godot macOS & Export Templates
         if: steps.cache-godot-macos.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/godot-macos "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATES_DIR}"
-          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_macos.universal.zip" -o /tmp/godot.zip
+          ARCH=$(uname -m)
+          if [[ "$ARCH" == "arm64" ]]; then MAC_ARCH="arm64"; else MAC_ARCH="x86_64"; fi
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_macos.${MAC_ARCH}.zip" -o /tmp/godot.zip
           unzip -o /tmp/godot.zip -d /tmp/godot-macos
           rm -f /tmp/godot.zip
 
@@ -410,7 +413,8 @@ jobs:
           node tools/sync_version.mjs "$VER"
           mkdir -p builds/macos dist staging/dmg
 
-          GODOT="/tmp/godot-macos/Godot.app/Contents/MacOS/Godot"
+          GODOT=$(find /tmp/godot-macos -path "*/Contents/MacOS/Godot*" -type f | head -n 1)
+          echo "Using macOS Godot binary: $GODOT"
           "$GODOT" --headless --path . --import || true
           "$GODOT" --headless --path . --export-release "macOS Universal" "builds/macos/Dungeon Mode - The Escape.zip"
 

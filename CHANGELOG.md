@@ -129,7 +129,7 @@
   - Compact top-left vitals card (`HP`, slim `ST`/`MP` bars, `Gold`, `Potions`, and `Keys` shown only when held).
   - Top-right live blueprint Minimap + single clean **1-line Goal** pill.
   - Android top utility bar simplified to **3 buttons (`MAP`, `GEAR`, `PAUSE`)** and removed `HERO` & `ULT` clutter.
-- **GitHub Repository:** Initialized local repo and pushed cleanly to `https://github.com/jinsu-2005/Dungeon-Escape` (`main`) with modular commits.
+- **GitHub Repository:** Initialized local repo and pushed cleanly to `https://github.com/jinsu-2005/Dungeon-Mode-The-Escape-Game` (`main`) with modular commits.
 
 ## [3.1.0] — Dual-Platform Polish, All-Ages UI, Wayfinder Map, Combat Feel & Cinematic Ending
 ### Added & Improved
