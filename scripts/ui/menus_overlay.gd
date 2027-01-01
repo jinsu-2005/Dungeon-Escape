@@ -7,6 +7,7 @@ signal return_to_menu_requested
 signal play_again_requested
 signal ng_plus_requested
 signal map_requested
+signal shrine_teleport_requested
 
 var backdrop: ColorRect
 var active_modal: Control = null
@@ -119,6 +120,7 @@ func _all_modals() -> Array[PanelContainer]:
 func close_all() -> void:
 	_rebinding_action = ""
 	_rebinding_btn = null
+	GameManager.eldrin_discount_active = false
 	for p: PanelContainer in _all_modals():
 		if p != null:
 			p.visible = false
@@ -178,8 +180,10 @@ func open_shrine() -> void:
 
 
 func open_merchant() -> void:
-	_populate_merchant()
-	_open_modal(merchant_panel, merchant_panel.find_child("CloseMerchantBtn", true, false) as Control)
+	AudioManager.play_ui("ui_click")
+	GameManager.eldrin_discount_active = true
+	_populate_inventory()
+	_open_modal(inventory_panel, inventory_panel.find_child("CloseInvBtn", true, false) as Control)
 
 
 func open_npc_dialogue(npc_id: String) -> void:
@@ -397,40 +401,41 @@ func _build_inventory_panel(parent: Control) -> PanelContainer:
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(right_scroll)
 
 	var rvb := VBoxContainer.new()
 	rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rvb.add_theme_constant_override("separation", 10)
+	rvb.add_theme_constant_override("separation", 6)
 	right_scroll.add_child(rvb)
 
 	# SWORDS SECTION
 	_inv_weapons_hdr = Label.new()
 	_inv_weapons_hdr.name = "WeaponsHeading"
 	_inv_weapons_hdr.text = "SWORDS"
-	_inv_weapons_hdr.add_theme_font_size_override("font_size", UITheme.fs(15))
+	_inv_weapons_hdr.add_theme_font_size_override("font_size", UITheme.fs(14))
 	_inv_weapons_hdr.add_theme_color_override("font_color", UITheme.COL_GOLD)
 	rvb.add_child(_inv_weapons_hdr)
 
 	_inv_weapons_grid = GridContainer.new()
 	_inv_weapons_grid.columns = 2
 	_inv_weapons_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_inv_weapons_grid.add_theme_constant_override("h_separation", 8)
-	_inv_weapons_grid.add_theme_constant_override("v_separation", 8)
+	_inv_weapons_grid.add_theme_constant_override("h_separation", 7)
+	_inv_weapons_grid.add_theme_constant_override("v_separation", 6)
 	rvb.add_child(_inv_weapons_grid)
 
 	# ARMORS SECTION
 	_inv_armor_hdr = Label.new()
 	_inv_armor_hdr.text = "ARMORS"
-	_inv_armor_hdr.add_theme_font_size_override("font_size", UITheme.fs(15))
+	_inv_armor_hdr.add_theme_font_size_override("font_size", UITheme.fs(14))
 	_inv_armor_hdr.add_theme_color_override("font_color", UITheme.COL_ARCANE)
 	rvb.add_child(_inv_armor_hdr)
 
 	_inv_armor_grid = GridContainer.new()
 	_inv_armor_grid.columns = 2
 	_inv_armor_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_inv_armor_grid.add_theme_constant_override("h_separation", 8)
-	_inv_armor_grid.add_theme_constant_override("v_separation", 8)
+	_inv_armor_grid.add_theme_constant_override("h_separation", 7)
+	_inv_armor_grid.add_theme_constant_override("v_separation", 6)
 	rvb.add_child(_inv_armor_grid)
 
 	# POTIONS & KEYS SECTION
@@ -531,10 +536,11 @@ func _populate_inventory() -> void:
 	_inv_def_lbl.text = "%d%% Defense" % roundi(GameManager.equipment.get_total_defense_reduction() * 100.0)
 	_inv_gold_lbl.text = "%d Gold" % GameManager.gold
 
-	_inv_weapons_hdr.text = "SWORDS  (%d / %d)  —  Find in Chests or Buy with Gold" % [
-		GameManager.unlocked_weapons.size(), GameManager.WEAPON_ORDER.size()
+	var disc_tag := "  •  ELDRIN 10% OFF!" if GameManager.eldrin_discount_active else ""
+	_inv_weapons_hdr.text = "SWORDS (%d/%d)%s" % [
+		GameManager.unlocked_weapons.size(), GameManager.WEAPON_ORDER.size(), disc_tag
 	]
-	_inv_armor_hdr.text = "ARMORS  (%d / %d)  —  Find in Chests or Buy with Gold" % [
+	_inv_armor_hdr.text = "ARMORS (%d/%d)" % [
 		GameManager.equipment.owned_armor.size(), EquipmentSystem.ARMOR_ORDER.size()
 	]
 
@@ -551,15 +557,15 @@ func _populate_inventory() -> void:
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UITheme.make_box(rbg, UITheme.COL_GOLD if equipped else rcol, 2 if not equipped else 3, 10, 8))
+		card.add_theme_stylebox_override("panel", UITheme.make_box(rbg, UITheme.COL_GOLD if equipped else rcol, 2 if not equipped else 3, 10, 6))
 		_inv_weapons_grid.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
 
 		var ic_box := PanelContainer.new()
-		ic_box.custom_minimum_size = Vector2(54, 54)
+		ic_box.custom_minimum_size = Vector2(46, 46)
 		ic_box.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.05, 0.06, 0.10, 0.92), rcol, 2, 10, 4))
 		row.add_child(ic_box)
 		var ic := TextureRect.new()
@@ -571,32 +577,26 @@ func _populate_inventory() -> void:
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 2)
+		info.add_theme_constant_override("separation", 1)
 		row.add_child(info)
 
 		var name_l := Label.new()
 		name_l.text = w.display_name
-		name_l.add_theme_font_size_override("font_size", UITheme.fs(15))
+		name_l.add_theme_font_size_override("font_size", UITheme.fs(14))
 		name_l.add_theme_color_override("font_color", rcol)
 		info.add_child(name_l)
 
 		var sub_l := Label.new()
 		sub_l.add_theme_font_size_override("font_size", UITheme.fs(12))
 		sub_l.add_theme_color_override("font_color", UITheme.COL_TEXT_SUB)
-		sub_l.text = "%s  •  DMG %d" % [rtitle, roundi(w.light_damage)]
+		sub_l.text = "%s • DMG %d" % [rtitle, roundi(w.light_damage)]
 		info.add_child(sub_l)
 
-		if not owned:
-			var hint_l := Label.new()
-			hint_l.text = w.find_hint
-			hint_l.add_theme_font_size_override("font_size", 11)
-			hint_l.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
-			info.add_child(hint_l)
-
+		var w_price := GameManager.get_shop_price(w.price)
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(106, UITheme.btn_h(40))
+		btn.custom_minimum_size = Vector2(102, UITheme.btn_h(36))
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn.add_theme_font_size_override("font_size", UITheme.fs(13))
+		btn.add_theme_font_size_override("font_size", UITheme.fs(12))
 		if equipped:
 			btn.text = "EQUIPPED"
 			btn.disabled = true
@@ -609,9 +609,9 @@ func _populate_inventory() -> void:
 					_populate_inventory()
 			)
 		else:
-			btn.text = "Buy %d G" % w.price
-			btn.disabled = GameManager.gold < w.price
-			btn.add_theme_color_override("font_color", UITheme.COL_GOLD if GameManager.gold >= w.price else UITheme.COL_TEXT_DIM)
+			btn.text = "Buy %d G" % w_price
+			btn.disabled = GameManager.gold < w_price
+			btn.add_theme_color_override("font_color", UITheme.COL_GOLD if GameManager.gold >= w_price else UITheme.COL_TEXT_DIM)
 			btn.pressed.connect(func() -> void:
 				if GameManager.purchase_weapon(wid):
 					_populate_inventory()
@@ -630,19 +630,19 @@ func _populate_inventory() -> void:
 		var rcol := IconRegistry.get_rarity_color(rar)
 		var rbg := IconRegistry.get_rarity_bg(rar)
 		var rtitle := IconRegistry.get_rarity_title(rar).to_upper()
-		var price_a: int = int(adef.get("price", 0))
+		var price_a: int = GameManager.get_shop_price(int(adef.get("price", 0)))
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UITheme.make_box(rbg, UITheme.COL_GOLD if wearing else rcol, 2 if not wearing else 3, 10, 8))
+		card.add_theme_stylebox_override("panel", UITheme.make_box(rbg, UITheme.COL_GOLD if wearing else rcol, 2 if not wearing else 3, 10, 6))
 		_inv_armor_grid.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
 
 		var ic_box := PanelContainer.new()
-		ic_box.custom_minimum_size = Vector2(54, 54)
+		ic_box.custom_minimum_size = Vector2(46, 46)
 		ic_box.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.05, 0.06, 0.10, 0.92), rcol, 2, 10, 4))
 		row.add_child(ic_box)
 		var ic := TextureRect.new()
@@ -654,32 +654,25 @@ func _populate_inventory() -> void:
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 2)
+		info.add_theme_constant_override("separation", 1)
 		row.add_child(info)
 
 		var name_l := Label.new()
 		name_l.text = str(adef.get("display_name", aid))
-		name_l.add_theme_font_size_override("font_size", UITheme.fs(15))
+		name_l.add_theme_font_size_override("font_size", UITheme.fs(14))
 		name_l.add_theme_color_override("font_color", rcol)
 		info.add_child(name_l)
 
 		var sub_l := Label.new()
 		sub_l.add_theme_font_size_override("font_size", UITheme.fs(12))
 		sub_l.add_theme_color_override("font_color", UITheme.COL_TEXT_SUB)
-		sub_l.text = "%s  •  +%d HP  •  %d%% Def" % [rtitle, roundi(float(adef.get("hp_bonus", 0.0))), roundi(float(adef.get("defense", 0.0)) * 100.0)]
+		sub_l.text = "%s • +%d HP • %d%% Def" % [rtitle, roundi(float(adef.get("hp_bonus", 0.0))), roundi(float(adef.get("defense", 0.0)) * 100.0)]
 		info.add_child(sub_l)
 
-		if not owned_a:
-			var hint_l := Label.new()
-			hint_l.text = str(adef.get("find_hint", "Chest or Buy"))
-			hint_l.add_theme_font_size_override("font_size", 11)
-			hint_l.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
-			info.add_child(hint_l)
-
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(106, UITheme.btn_h(40))
+		btn.custom_minimum_size = Vector2(102, UITheme.btn_h(36))
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn.add_theme_font_size_override("font_size", UITheme.fs(13))
+		btn.add_theme_font_size_override("font_size", UITheme.fs(12))
 		if wearing:
 			btn.text = "WEARING"
 			btn.disabled = true
@@ -708,22 +701,23 @@ func _populate_inventory() -> void:
 		if cd == null:
 			continue
 		var cnt: int = int(GameManager.consumables.get(cid, 0))
+		var p_price := GameManager.get_shop_price(cd.price)
 		var rcol := IconRegistry.get_rarity_color(cd.rarity)
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UITheme.make_box(IconRegistry.get_rarity_bg(cd.rarity), rcol, 2, 10, 8))
+		card.add_theme_stylebox_override("panel", UITheme.make_box(IconRegistry.get_rarity_bg(cd.rarity), rcol, 2, 10, 6))
 		_inv_potions_row.add_child(card)
 
 		var pvb := VBoxContainer.new()
-		pvb.add_theme_constant_override("separation", 5)
+		pvb.add_theme_constant_override("separation", 4)
 		card.add_child(pvb)
 
 		var top_r := HBoxContainer.new()
-		top_r.add_theme_constant_override("separation", 8)
+		top_r.add_theme_constant_override("separation", 6)
 		pvb.add_child(top_r)
 		var pic := TextureRect.new()
 		pic.texture = IconRegistry.get_potion_icon(cid)
-		pic.custom_minimum_size = Vector2(36, 36)
+		pic.custom_minimum_size = Vector2(30, 30)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		top_r.add_child(pic)
@@ -733,7 +727,7 @@ func _populate_inventory() -> void:
 		top_r.add_child(pinfo)
 		var pname := Label.new()
 		pname.text = "%s (%d/%d)" % [cd.display_name, cnt, pot_cap]
-		pname.add_theme_font_size_override("font_size", UITheme.fs(13))
+		pname.add_theme_font_size_override("font_size", UITheme.fs(12))
 		pname.add_theme_color_override("font_color", rcol)
 		pinfo.add_child(pname)
 		var pdesc := Label.new()
@@ -750,7 +744,7 @@ func _populate_inventory() -> void:
 		var use_b := Button.new()
 		use_b.text = "Use"
 		use_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		use_b.custom_minimum_size = Vector2(0, UITheme.btn_h(34))
+		use_b.custom_minimum_size = Vector2(0, UITheme.btn_h(32))
 		use_b.disabled = cnt <= 0
 		use_b.pressed.connect(func() -> void:
 			if GameManager.use_consumable(cid):
@@ -760,12 +754,12 @@ func _populate_inventory() -> void:
 		act_r.add_child(use_b)
 
 		var buy_b := Button.new()
-		buy_b.text = "Full" if cnt >= pot_cap else "+Buy %d G" % cd.price
+		buy_b.text = "Full" if cnt >= pot_cap else "+Buy %d G" % p_price
 		buy_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		buy_b.custom_minimum_size = Vector2(0, UITheme.btn_h(34))
-		buy_b.disabled = (cnt >= pot_cap or GameManager.gold < cd.price)
+		buy_b.custom_minimum_size = Vector2(0, UITheme.btn_h(32))
+		buy_b.disabled = (cnt >= pot_cap or GameManager.gold < p_price)
 		buy_b.pressed.connect(func() -> void:
-			if GameManager.purchase_consumable(cid, cd.price):
+			if GameManager.purchase_consumable(cid, p_price):
 				AudioManager.play_sfx("coin", 0.08)
 				_populate_inventory()
 		)
@@ -1044,30 +1038,25 @@ func _populate_shrine() -> void:
 	pot_row.add_child(pbtn)
 
 	if GameManager.game_mode == "campaign":
-		var travel_targets: Array[String] = []
+		var unlocked_cnt := 0
 		for raw_rid in DungeonData.WAYSTONE_ROOMS.keys():
-			var wrid: String = str(raw_rid)
-			if bool(GameManager.unlocked_waystones.get(wrid, false)) and wrid != GameManager.current_room_id:
-				travel_targets.append(wrid)
-		if not travel_targets.is_empty():
-			_shrine_list_box.add_child(HSeparator.new())
-			var w_hdr := Label.new()
-			w_hdr.text = "FAST TRAVEL"
-			w_hdr.add_theme_font_size_override("font_size", UITheme.fs(14))
-			w_hdr.add_theme_color_override("font_color", UITheme.COL_ARCANE)
-			_shrine_list_box.add_child(w_hdr)
-			for wrid: String in travel_targets:
-				var wtitle: String = str(DungeonData.WAYSTONE_ROOMS[wrid])
-				var wbtn := Button.new()
-				wbtn.custom_minimum_size = Vector2(0, UITheme.btn_h(38))
-				wbtn.text = "Travel to %s" % wtitle
-				wbtn.add_theme_color_override("font_color", UITheme.COL_ARCANE)
-				wbtn.pressed.connect(func() -> void:
-					AudioManager.play_ui("ui_confirm")
-					close_all()
-					GameManager.request_fast_travel(wrid)
-				)
-				_shrine_list_box.add_child(wbtn)
+			if bool(GameManager.unlocked_waystones.get(str(raw_rid), false)):
+				unlocked_cnt += 1
+		_shrine_list_box.add_child(HSeparator.new())
+		var tele_btn := Button.new()
+		tele_btn.name = "ShrineTeleportBtn"
+		tele_btn.custom_minimum_size = Vector2(0, UITheme.btn_h(48))
+		tele_btn.text = "Teleport on Map  (%d / %d Shrines)" % [unlocked_cnt, DungeonData.WAYSTONE_ROOMS.size()]
+		tele_btn.add_theme_font_size_override("font_size", UITheme.fs(15))
+		tele_btn.add_theme_color_override("font_color", UITheme.COL_ARCANE)
+		tele_btn.add_theme_stylebox_override("normal", UITheme.make_box(Color(0.08, 0.22, 0.34, 0.96), UITheme.COL_ARCANE, 2, 10, 6))
+		tele_btn.disabled = unlocked_cnt <= 1
+		tele_btn.pressed.connect(func() -> void:
+			AudioManager.play_ui("ui_confirm")
+			close_all()
+			shrine_teleport_requested.emit()
+		)
+		_shrine_list_box.add_child(tele_btn)
 
 
 # ================= MERCHANT ELDRIN MODAL =================

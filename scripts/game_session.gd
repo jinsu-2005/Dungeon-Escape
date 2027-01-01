@@ -73,6 +73,10 @@ func _ready() -> void:
 	menus.play_again_requested.connect(_on_play_again)
 	menus.ng_plus_requested.connect(_on_start_ng_plus)
 	menus.map_requested.connect(_toggle_full_map)
+	menus.shrine_teleport_requested.connect(func() -> void:
+		if full_map != null and not ending_seq.is_active():
+			full_map.open_map(true)
+	)
 	full_map.closed.connect(_on_resume)
 
 	ending_seq.keep_exploring_requested.connect(func() -> void:

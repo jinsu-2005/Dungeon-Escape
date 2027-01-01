@@ -692,11 +692,9 @@ func _add_toxic_mire_pool(rid: String, center_pos: Vector3, sz: Vector2) -> void
 	)
 
 
-func _add_lore_pedestal(rid: String, tome_id: String, pos: Vector3) -> void:
-	var lp := LoreTomePedestal.new()
-	lp.tome_id = tome_id
-	lp.position = pos
-	(room_nodes[rid] as Node3D).add_child(lp)
+func _add_lore_pedestal(_rid: String, _tome_id: String, _pos: Vector3) -> void:
+	# v4.1: Removed leftover Lore Book lecterns to keep dungeon rooms clean & reading-free.
+	pass
 
 
 func _add_quest_npc(rid: String, npc_id: String, pos: Vector3, rot_y: float = 0.0) -> void:

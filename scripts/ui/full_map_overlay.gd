@@ -5,10 +5,14 @@ signal closed
 
 var backdrop: ColorRect
 var main_panel: PanelContainer
+var _title_box: Control
+var _title_lbl: Label
 var _guide_label: Label
 var _hover_label: Label
+var _legend_label: Label
 var _map_canvas: FullDungeonMapCanvas
 var _close_btn: Button
+var teleport_mode: bool = false
 
 
 func _ready() -> void:
@@ -45,9 +49,10 @@ func _ready() -> void:
 	hdr.add_theme_constant_override("separation", 10)
 	vb.add_child(hdr)
 
-	var title_box := UITheme.make_gradient_header("DUNGEON MAP", Color(0.14, 0.17, 0.28, 0.96), Color(0.09, 0.11, 0.18, 0.96), UITheme.COL_GOLD)
-	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(title_box)
+	_title_box = UITheme.make_gradient_header("DUNGEON MAP", Color(0.14, 0.17, 0.28, 0.96), Color(0.09, 0.11, 0.18, 0.96), UITheme.COL_GOLD)
+	_title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(_title_box)
+	_title_lbl = _title_box.find_child("*", true, false) as Label
 
 	_close_btn = Button.new()
 	_close_btn.name = "CloseMapBtn"
@@ -85,36 +90,45 @@ func _ready() -> void:
 	_map_canvas.shrine_clicked.connect(_on_shrine_clicked)
 	map_frame.add_child(_map_canvas)
 
-	var legend := Label.new()
-	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	legend.add_theme_font_size_override("font_size", UITheme.fs(12))
-	legend.add_theme_color_override("font_color", UITheme.COL_TEXT_SUB)
-	legend.text = "Arrow: You  |  Gold Star: Goal  |  Gold Lock: Locked Door  |  Cyan: Shrine  |  Red Crown: Boss  |  Green: Cleared  |  Gray: Unvisited"
-	vb.add_child(legend)
+	_legend_label = Label.new()
+	_legend_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_legend_label.add_theme_font_size_override("font_size", UITheme.fs(12))
+	_legend_label.add_theme_color_override("font_color", UITheme.COL_TEXT_SUB)
+	_legend_label.text = "Arrow: You  |  Cyan Diamond: Shrine  |  Mint Dot: Guide  |  Gold Lock: Locked  |  Red Crown: Boss  |  Green: Cleared"
+	vb.add_child(_legend_label)
 
 
 func is_open() -> bool:
 	return main_panel != null and main_panel.visible
 
 
-func open_map() -> void:
-	if is_open():
+func open_map(p_teleport_mode: bool = false) -> void:
+	if is_open() and teleport_mode == p_teleport_mode:
 		return
+	teleport_mode = p_teleport_mode
+	_map_canvas.teleport_mode = teleport_mode
 	AudioManager.play_ui("ui_click")
 	_close_btn.text = "Close" if SaveManager.is_android_platform() else "Close [M / Esc]"
+	if _title_lbl != null:
+		_title_lbl.text = "SHRINE TELEPORT MAP" if teleport_mode else "DUNGEON MAP"
+		_title_lbl.add_theme_color_override("font_color", UITheme.COL_ARCANE if teleport_mode else UITheme.COL_GOLD)
 	var step := DungeonData.get_wayfinder_step(GameManager.current_room_id)
 	var cur_info: Dictionary = DungeonData.ROOMS.get(GameManager.current_room_id, {})
 	var cur_title: String = str(cur_info.get("title", "Dungeon"))
-	if not step.is_empty():
-		if bool(step.get("at_goal", false)):
-			_guide_label.text = "You are in: %s  •  Goal Here: %s" % [cur_title, str(step["goal_title"])]
-		else:
-			_guide_label.text = "You are in: %s  •  Goal: %s (Go %s)" % [
-				cur_title, str(step["goal_title"]), str(step["direction"])
-			]
+	if teleport_mode:
+		_guide_label.text = "Select any glowing Cyan Shrine to teleport instantly!"
+		_guide_label.add_theme_color_override("font_color", UITheme.COL_ARCANE)
+		_hover_label.text = "Tap a pulsing Shrine" if SaveManager.is_android_platform() else "Click a pulsing Shrine"
 	else:
-		_guide_label.text = "You are in: %s" % cur_title
-	_hover_label.text = "Tap any room for info • Tap a glowing Shrine to travel" if SaveManager.is_android_platform() else "Hover any room for info • Click a glowing Shrine to fast travel"
+		_guide_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
+		if not step.is_empty():
+			if bool(step.get("at_goal", false)):
+				_guide_label.text = "Here: %s  •  Goal: %s" % [cur_title, str(step["goal_title"])]
+			else:
+				_guide_label.text = "Here: %s  •  Goal: %s (%s)" % [cur_title, str(step["goal_title"]), str(step["direction"])]
+		else:
+			_guide_label.text = "Here: %s" % cur_title
+		_hover_label.text = "Tap any room for info" if SaveManager.is_android_platform() else "Hover any room for info"
 	backdrop.visible = true
 	main_panel.visible = true
 	_map_canvas.hovered_room_id = ""
@@ -129,6 +143,8 @@ func close_map() -> void:
 	if not is_open():
 		return
 	AudioManager.play_ui("ui_click")
+	teleport_mode = false
+	_map_canvas.teleport_mode = false
 	backdrop.visible = false
 	main_panel.visible = false
 	get_tree().paused = false
@@ -137,7 +153,7 @@ func close_map() -> void:
 
 func _on_room_hovered(rid: String) -> void:
 	if rid.is_empty() or not DungeonData.ROOMS.has(rid):
-		_hover_label.text = "Tap any room for info" if SaveManager.is_android_platform() else "Hover any room for info"
+		_hover_label.text = ("Tap a pulsing Shrine" if teleport_mode else "Tap any room") if SaveManager.is_android_platform() else ("Click a pulsing Shrine" if teleport_mode else "Hover any room")
 		return
 	var r: Dictionary = DungeonData.ROOMS[rid]
 	var title: String = str(r.get("title", rid))
@@ -145,10 +161,20 @@ func _on_room_hovered(rid: String) -> void:
 	var zones: Array[String] = ["Entrance", "Crypts", "Sanctum", "Ice Vaults", "Lava Forge", "Swamp Mire", "Star Citadel"]
 	var zname: String = zones[clampi(sec - 1, 0, zones.size() - 1)]
 	var tag := "Unvisited"
+	var is_waystone := DungeonData.WAYSTONE_ROOMS.has(rid)
+	var is_guide_hub := (str(r.get("beat_type", "")) == "rest" and not is_waystone)
 	if rid == GameManager.current_room_id:
 		tag = "You Are Here"
-	elif DungeonData.WAYSTONE_ROOMS.has(rid) and bool(GameManager.unlocked_waystones.get(rid, false)):
-		tag = "Shrine — Tap to Travel!" if SaveManager.is_android_platform() else "Shrine — Click to Fast Travel!"
+	elif is_waystone:
+		if bool(GameManager.unlocked_waystones.get(rid, false)):
+			if teleport_mode:
+				tag = "Shrine — Tap to Teleport!" if SaveManager.is_android_platform() else "Shrine — Click to Teleport!"
+			else:
+				tag = "Shrine (Use any Shrine to Teleport)"
+		else:
+			tag = "Shrine (Visit to Unlock)"
+	elif is_guide_hub:
+		tag = "Guide Camp"
 	elif str(r.get("beat_type", "")) in ["climax", "miniboss"]:
 		tag = "Boss Defeated ✓" if DungeonData.is_boss_room_defeated(rid) else "Boss Arena"
 	elif bool(GameManager.cleared_rooms.get(rid, false)):
@@ -161,10 +187,18 @@ func _on_room_hovered(rid: String) -> void:
 func _on_shrine_clicked(rid: String) -> void:
 	if rid == GameManager.current_room_id:
 		return
-	if DungeonData.WAYSTONE_ROOMS.has(rid) and bool(GameManager.unlocked_waystones.get(rid, false)):
-		AudioManager.play_ui("ui_confirm")
-		close_map()
-		GameManager.request_fast_travel(rid)
+	if DungeonData.WAYSTONE_ROOMS.has(rid):
+		if not teleport_mode:
+			_hover_label.text = "Go to any Blue Shrine and tap Teleport!" if SaveManager.is_android_platform() else "Visit any Blue Shrine and click Teleport!"
+			AudioManager.play_ui("ui_click")
+			return
+		if bool(GameManager.unlocked_waystones.get(rid, false)):
+			AudioManager.play_ui("ui_confirm")
+			close_map()
+			GameManager.request_fast_travel(rid)
+		else:
+			_hover_label.text = "Shrine locked — discover it first!"
+			AudioManager.play_ui("ui_click")
 
 
 class FullDungeonMapCanvas extends Control:
@@ -172,6 +206,7 @@ class FullDungeonMapCanvas extends Control:
 	signal shrine_clicked(rid: String)
 
 	var hovered_room_id: String = ""
+	var teleport_mode: bool = false
 	var _room_rects: Dictionary = {} # rid -> Rect2
 
 	func _gui_input(event: InputEvent) -> void:
@@ -278,7 +313,9 @@ class FullDungeonMapCanvas extends Control:
 
 			var btype: String = str(r.get("beat_type", ""))
 			var is_boss := (btype == "climax" or btype == "miniboss")
-			var is_shrine := (btype == "rest" or DungeonData.WAYSTONE_ROOMS.has(rid))
+			var is_waystone := DungeonData.WAYSTONE_ROOMS.has(rid)
+			var is_guide_hub := (btype == "rest" and not is_waystone)
+			var ws_unlocked := is_waystone and bool(GameManager.unlocked_waystones.get(rid, false))
 			var fill_col := Color(biome_col.r * 0.42, biome_col.g * 0.42, biome_col.b * 0.45, 0.68)
 			var border_col := Color(0.55, 0.60, 0.72, 0.48)
 			var border_w := 1.1
@@ -290,9 +327,12 @@ class FullDungeonMapCanvas extends Control:
 			elif is_boss:
 				fill_col = Color(0.90, 0.22, 0.20, 0.95) if disc else Color(0.54, 0.16, 0.18, 0.78)
 				border_col = Color(1.0, 0.58, 0.48, 0.90)
-			elif is_shrine:
-				fill_col = Color(0.26, 0.86, 1.0, 0.94) if disc else Color(0.16, 0.46, 0.58, 0.75)
-				border_col = Color(0.65, 0.98, 1.0, 0.88)
+			elif is_waystone:
+				fill_col = Color(0.24, 0.88, 1.0, 0.96) if ws_unlocked else Color(0.14, 0.42, 0.54, 0.72)
+				border_col = Color(0.80, 1.0, 1.0, 0.95) if ws_unlocked else Color(0.45, 0.75, 0.85, 0.72)
+			elif is_guide_hub:
+				fill_col = Color(0.32, 0.72, 0.58, 0.90) if disc else Color(0.20, 0.42, 0.36, 0.68)
+				border_col = Color(0.70, 0.96, 0.84, 0.82)
 			elif disc:
 				if bool(GameManager.cleared_rooms.get(rid, false)):
 					fill_col = Color(0.26, 0.74, 0.44, 0.92)
@@ -310,14 +350,19 @@ class FullDungeonMapCanvas extends Control:
 			draw_rect(rect, fill_col, true)
 			draw_rect(rect, border_col, false, border_w)
 
-			# Shrine Cyan Diamond
-			if is_shrine:
-				var d := minf(5.5, rect.size.x * 0.28)
+			# Real Waystone Shrine Cyan Diamond (+ glowing target ring in Teleport Mode!)
+			if is_waystone:
+				var d := minf(6.0, rect.size.x * 0.30)
 				var pts := PackedVector2Array([
 					center + Vector2(0, -d), center + Vector2(d, 0),
 					center + Vector2(0, d), center + Vector2(-d, 0)
 				])
-				draw_colored_polygon(pts, Color(0.75, 1.0, 1.0) if disc else Color(0.42, 0.82, 0.92))
+				draw_colored_polygon(pts, Color(0.92, 1.0, 1.0) if ws_unlocked else Color(0.42, 0.76, 0.88))
+				if teleport_mode and ws_unlocked and rid != GameManager.current_room_id:
+					draw_arc(center, maxf(10.0, rect.size.x * 0.58), 0.0, TAU, 24, UITheme.COL_GOLD, 2.4)
+					draw_arc(center, maxf(13.5, rect.size.x * 0.76), 0.0, TAU, 24, Color(0.36, 0.96, 1.0, 0.85), 1.6)
+			elif is_guide_hub:
+				draw_circle(center, minf(4.2, rect.size.x * 0.22), Color(0.84, 1.0, 0.86) if disc else Color(0.55, 0.82, 0.68))
 
 			# Boss Crown Icon (or Green Checkmark once defeated!)
 			if boss_beaten:
