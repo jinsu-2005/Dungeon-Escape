@@ -252,44 +252,23 @@ func _show_slide(idx: int) -> void:
 
 	match idx:
 		0:
+			var diff_lbl := GameManager.get_difficulty_label().to_upper()
 			if _is_true_ending:
-				_card_badge.text = "★ TRUE SECRET ENDING ★"
-				_card_title.text = "SOVEREIGN OF THE SEVEN VAULTS"
+				_card_badge.text = "★ TRUE HERO VICTORY • %s MODE ★" % diff_lbl
+				_card_title.text = "YOU CONQUERED THE DUNGEON!"
 				_card_body.text = (
-					"Every dark lord of Kael'Mor has fallen before your blade.\n\n"
-					+ "As the Escape Portal opens, warm golden sunlight pours across all seven realms. "
-					+ "The ancient curse shatters forever — Alden walks out into a bright new morning as a living legend!"
+					"BOOM! Every single boss is toast!\n\n"
+					+ "Warm morning sunlight floods the vaults as Alden struts out victorious. "
+					+ "Vex, Eldrin, Lyra, Torin, and Morwen throw a massive celebration in your honor!"
 				)
 			else:
-				_card_badge.text = "ENDING — PART 1 OF 3"
-				_card_title.text = "DAWN OF FREEDOM"
+				_card_badge.text = "★ VICTORY • %s MODE ★" % diff_lbl
+				_card_title.text = "FREEDOM AT LAST!"
 				_card_body.text = (
-					"The Obsidian Warden falls, and the prison seal breaks!\n\n"
-					+ "Alden steps through the glowing Escape Portal into fresh morning sunlight. "
-					+ "You survived the Sunken Vaults and won your freedom!\n\n"
-					+ "(Tip: Defeat all 6 Dungeon Bosses to unlock the True Secret Ending!)"
+					"The Obsidian Warden is down and the portal is wide open!\n\n"
+					+ "Alden steps out into bright morning sunshine — you beat the dungeon and escaped like a true champion!"
 				)
-			_add_slide_btn("Next >>", func() -> void: _show_slide(1), true)
-		1:
-			_card_badge.text = "EPILOGUE — ALLIES SAVED"
-			_card_title.text = "FRIENDS REUNITED"
-			var lines: PackedStringArray = [
-				"• Relic Hunter Vex & Eldrin reopen the old trade road above the vaults.",
-			]
-			if GameManager.frost_lich_defeated_flag:
-				lines.append("• Archivist Lyra thaws the Frozen Library and restores its lost books.")
-			else:
-				lines.append("• Archivist Lyra waits at the Ice Gate for a hero to break the Frost Lich's curse.")
-			if GameManager.forge_golem_defeated_flag:
-				lines.append("• Master Torin relights the Deep Forge and crafts peace-time steel.")
-			else:
-				lines.append("• Master Torin still hopes someone will reclaim the Abyssal Forge.")
-			if GameManager.matriarch_defeated_flag and GameManager.astral_seraph_defeated_flag:
-				lines.append("• Alchemist Morwen heals the Mire and studies the peaceful Astral Stars!")
-			else:
-				lines.append("• Alchemist Morwen brews cures south of the Trap Hall for future explorers.")
-			_card_body.text = "\n\n".join(lines)
-			_add_slide_btn("Your Legend >>", func() -> void: _show_slide(2), true)
+			_add_slide_btn("Celebrate! >>", func() -> void: _show_slide(1), true)
 		_:
 			var bosses := _count_bosses_slain()
 			var info := calculate_ending_grade(
@@ -301,24 +280,26 @@ func _show_slide(idx: int) -> void:
 			var col: Color = info.get("color", UITheme.COL_GOLD)
 			var mins := int(GameManager.elapsed_time) / 60
 			var secs := int(GameManager.elapsed_time) % 60
+			var diff_lbl := GameManager.get_difficulty_label().to_upper()
+			var hell_tag := "  •  HELL CONQUEROR!" if GameManager.difficulty_mode == "hell" else ""
 
-			_card_badge.text = "★ FINAL HERO GRADE: %s ★" % grade
+			_card_badge.text = "★ GRADE %s • %s MODE%s ★" % [grade, diff_lbl, hell_tag]
 			_card_badge.add_theme_color_override("font_color", col)
 			_card_title.text = hero_title.to_upper()
 			_card_body.text = (
-				"Your legend will shine long after the vaults fade into myth.\n"
-				+ "Thank you for playing Dungeon Escape!"
+				"Woohoo! What an adventure — thanks for playing Dungeon Escape!\n"
+				+ "Game Developer: Jinsu J"
 			)
 			_card_body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_card_stats.visible = true
 			_card_stats.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			_card_stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_card_stats.text = (
-				"Time: %02d:%02d   •   Hero Level: %d\n"
+				"Time: %02d:%02d   •   Difficulty: %s\n"
 				+ "Bosses Beaten: %d / 6   •   Rooms Explored: %d / %d\n"
 				+ "Swords: %d / 4   •   Armors: %d / 4"
 			) % [
-				mins, secs, GameManager.skill_trees.player_level,
+				mins, secs, GameManager.get_difficulty_label(),
 				bosses, GameManager.discovered_rooms.size(), DungeonData.ROOMS.size(),
 				GameManager.unlocked_weapons.size(), GameManager.equipment.owned_armor.size(),
 			]

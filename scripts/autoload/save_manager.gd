@@ -362,15 +362,15 @@ func load_abyss_leaderboard() -> Array[Dictionary]:
 func record_boss_rush_result(clear_time_sec: float, medal: String) -> void:
 	var cur := load_boss_rush_best()
 	var prev_best: float = float(cur.get("best_time", 99999.0))
-	if clear_time_sec < prev_best:
-		save_atomic(BOSS_RUSH_RECORDS_PATH, {
-			"best_time": clear_time_sec,
-			"best_medal": medal,
-			"clears": int(cur.get("clears", 0)) + 1,
-		})
-	else:
-		cur["clears"] = int(cur.get("clears", 0)) + 1
-		save_atomic(BOSS_RUSH_RECORDS_PATH, cur)
+	var best_t := clear_time_sec if clear_time_sec < prev_best else prev_best
+	var best_m := medal if clear_time_sec < prev_best else str(cur.get("best_medal", medal))
+	save_atomic(BOSS_RUSH_RECORDS_PATH, {
+		"best_time": best_t,
+		"best_medal": best_m,
+		"last_time": clear_time_sec,
+		"last_medal": medal,
+		"clears": int(cur.get("clears", 0)) + 1,
+	})
 
 
 func load_boss_rush_best() -> Dictionary:

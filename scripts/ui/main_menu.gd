@@ -180,8 +180,41 @@ func _build_ui() -> void:
 
 	vb.add_child(HSeparator.new())
 
+	# Clean Easy / Hard / Hell Difficulty Selector (Applies to Campaign, Boss Rush & Endless Abyss!)
+	var diff_row := HBoxContainer.new()
+	diff_row.name = "DifficultyRow"
+	diff_row.add_theme_constant_override("separation", 8)
+	vb.add_child(diff_row)
+	var diff_btns: Dictionary = {}
+	var refresh_diff := func() -> void:
+		for mode_id: String in GameManager.DIFFICULTY_MODES:
+			var db: Button = diff_btns[mode_id]
+			var active := (GameManager.difficulty_mode == mode_id)
+			var dcol := GameManager.get_difficulty_color(mode_id)
+			db.add_theme_color_override("font_color", Color.WHITE if active else dcol)
+			db.add_theme_stylebox_override("normal", UITheme.make_box(
+				Color(dcol.r * 0.36, dcol.g * 0.36, dcol.b * 0.36, 0.96) if active else Color(0.08, 0.10, 0.16, 0.86),
+				dcol if active else UITheme.COL_BORDER_DIM, 2 if active else 1, 10, 4
+			))
+	for mode_id: String in GameManager.DIFFICULTY_MODES:
+		var db := Button.new()
+		db.name = "DiffBtn_%s" % mode_id
+		db.text = GameManager.get_difficulty_label(mode_id).to_upper()
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		db.custom_minimum_size = Vector2(0, 36 if is_and else 32)
+		db.add_theme_font_size_override("font_size", UITheme.fs(13))
+		var mid := mode_id
+		db.pressed.connect(func() -> void:
+			AudioManager.play_ui("ui_click")
+			GameManager.set_difficulty_mode(mid)
+			refresh_diff.call()
+		)
+		diff_row.add_child(db)
+		diff_btns[mode_id] = db
+	refresh_diff.call()
+
 	_menu_buttons_box = VBoxContainer.new()
-	_menu_buttons_box.add_theme_constant_override("separation", 6 if is_and else 7)
+	_menu_buttons_box.add_theme_constant_override("separation", 5 if is_and else 6)
 	vb.add_child(_menu_buttons_box)
 
 	var save_preview := SaveManager.load_save_file(SaveManager.SAVE_PATH)
@@ -256,7 +289,8 @@ func _build_ui() -> void:
 	cbody.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cbody.add_theme_font_size_override("font_size", UITheme.fs(14))
 	cbody.text = (
-		"Built with Godot Engine 4.8 & Sculta 3D.\n\n"
+		"Game Developer: Jinsu J\n"
+		+ "Built with Godot Engine 4.8 & Sculta 3D.\n\n"
 		+ "Free CC0 Assets:\n"
 		+ "• Characters & Dungeon Kit — KayKit (Kay Lousberg)\n"
 		+ "• Stone Textures — Poly Haven\n"

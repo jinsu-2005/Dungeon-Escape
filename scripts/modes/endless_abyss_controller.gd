@@ -11,7 +11,7 @@ const AFFIX_LABELS: Dictionary = {
 	"swift_foes": "Bloodlust Haste (+28% Enemy Speed)",
 	"arcane_surge": "Arcane Surge (+50% MP Regen, +25% Spell)",
 	"juggernaut_horde": "Ironclad Poise (+45% Enemy Poise)",
-	"treasure_surge": "Gilded Vaults (Bonus Chests & Runes)",
+	"treasure_surge": "Gilded Vaults (Bonus Chests & Gold)",
 }
 
 var floor_root: Node3D

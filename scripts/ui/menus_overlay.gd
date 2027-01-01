@@ -46,7 +46,12 @@ var _npc_title_label: Label
 var _npc_greeting_label: Label
 var _npc_quests_box: VBoxContainer
 var _active_npc_id: String = ""
+var _victory_title_lbl: Label
+var _victory_desc_lbl: Label
 var _victory_stats_label: Label
+var _victory_dev_lbl: Label
+var _victory_ng_btn: Button
+var _victory_again_btn: Button
 var _settings_return_to_pause: bool = true
 var _settings_inner: VBoxContainer
 var _pause_inv_btn: Button
@@ -206,27 +211,50 @@ func open_death() -> void:
 func open_victory() -> void:
 	var mins := int(GameManager.elapsed_time) / 60
 	var secs := int(GameManager.elapsed_time) % 60
-	var total_ups := 0
-	for k in GameManager.upgrades.keys():
-		total_ups += int(GameManager.upgrades[k])
-	var bosses_slain := GameManager.get_sub_bosses_defeated_count() + int(GameManager.boss_defeated_flag)
-	var extra_mode := ""
+	var diff_lbl := GameManager.get_difficulty_label().to_upper()
+	var hell_tag := "  •  HELL CONQUEROR!" if GameManager.difficulty_mode == "hell" else ""
 	if GameManager.game_mode == "boss_rush":
 		var best := SaveManager.load_boss_rush_best()
-		extra_mode = "\nBoss Rush Best: %.1fs (%s MEDAL)" % [float(best.get("best_time", 0.0)), str(best.get("best_medal", "BRONZE"))]
-	_victory_stats_label.text = (
-		"Level %d  •  NG+ Tier: %d  •  Time: %02d:%02d\n"
-		+ "Monsters Defeated: %d  •  Gold: %d\n"
-		+ "Rooms Discovered: %d / %d  •  Bosses Beaten: %d / 6\n"
-		+ "Swords: %d / 4  •  Armors: %d / 4  •  Shrine Upgrades: %d%s"
-	) % [
-		GameManager.skill_trees.player_level, GameManager.ng_plus_tier, mins, secs,
-		GameManager.enemies_slain, GameManager.gold,
-		GameManager.discovered_rooms.size(), DungeonData.ROOMS.size(), bosses_slain,
-		GameManager.unlocked_weapons.size(), GameManager.equipment.owned_armor.size(),
-		total_ups, extra_mode
-	]
-	_open_modal(victory_panel, victory_panel.find_child("NGPlusBtn", true, false) as Control)
+		var clear_t := float(best.get("last_time", best.get("best_time", 0.0)))
+		var medal := str(best.get("last_medal", best.get("best_medal", "GOLD")))
+		if _victory_title_lbl:
+			_victory_title_lbl.text = "BOSS RUSH CHAMPION!"
+		if _victory_desc_lbl:
+			_victory_desc_lbl.text = "Woohoo! All 6 bosses smashed in %.1fs!\nYou're an absolute dungeon legend!%s" % [clear_t, ("\n" + hell_tag.strip_edges()) if not hell_tag.is_empty() else ""]
+		_victory_stats_label.text = (
+			"Medal Earned: ★ %s MEDAL ★   •   Difficulty: %s\n"
+			+ "Clear Time: %.1fs   •   Best Time: %.1fs\n"
+			+ "Gold Earned: %d   •   Swords: %d/4   •   Armors: %d/4"
+		) % [
+			medal, diff_lbl,
+			clear_t, float(best.get("best_time", clear_t)),
+			GameManager.gold, GameManager.unlocked_weapons.size(), GameManager.equipment.owned_armor.size()
+		]
+		if _victory_ng_btn:
+			_victory_ng_btn.visible = false
+		if _victory_again_btn:
+			_victory_again_btn.text = "Play Boss Rush Again!"
+		_open_modal(victory_panel, _victory_again_btn)
+	else:
+		var bosses_slain := GameManager.get_sub_bosses_defeated_count() + int(GameManager.boss_defeated_flag)
+		if _victory_title_lbl:
+			_victory_title_lbl.text = "DUNGEON ESCAPED!"
+		if _victory_desc_lbl:
+			_victory_desc_lbl.text = "Woohoo! You beat the dungeon and escaped into the sun!%s" % hell_tag
+		_victory_stats_label.text = (
+			"Time: %02d:%02d   •   Difficulty: %s\n"
+			+ "Bosses Beaten: %d / 6   •   Rooms Found: %d / %d\n"
+			+ "Swords: %d / 4   •   Armors: %d / 4   •   Gold: %d"
+		) % [
+			mins, secs, diff_lbl,
+			bosses_slain, GameManager.discovered_rooms.size(), DungeonData.ROOMS.size(),
+			GameManager.unlocked_weapons.size(), GameManager.equipment.owned_armor.size(), GameManager.gold
+		]
+		if _victory_ng_btn:
+			_victory_ng_btn.visible = true
+		if _victory_again_btn:
+			_victory_again_btn.text = "Play Fresh Run"
+		_open_modal(victory_panel, _victory_ng_btn)
 
 
 func _make_centered_panel(parent: Control, w: float, h: float, border_col: Color = UITheme.COL_BORDER) -> PanelContainer:
@@ -1236,17 +1264,9 @@ func _build_npc_dialogue_panel(parent: Control) -> PanelContainer:
 	_npc_quests_box.add_theme_constant_override("separation", 8)
 	scroll.add_child(_npc_quests_box)
 
-	var tip := Label.new()
-	tip.text = "Tip: All quests from this guide are unlocked! Claim rewards anytime from the HUD Quest Icon."
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.add_theme_font_size_override("font_size", 12)
-	tip.add_theme_color_override("font_color", UITheme.COL_ARCANE)
-	vb.add_child(tip)
-
 	var close_b := Button.new()
 	close_b.name = "CloseNpcBtn"
-	close_b.text = "Goodbye"
+	close_b.text = "Close"
 	close_b.custom_minimum_size = Vector2(0, UITheme.btn_h(40))
 	close_b.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_click")
@@ -1284,12 +1304,11 @@ func _populate_npc_dialogue(npc_id: String) -> void:
 		row.add_theme_constant_override("separation", 8)
 		_npc_quests_box.add_child(row)
 
-		var quote: String = str(q["complete_line"]) if st == "ready_to_claim" else str(q["offer_line"])
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.add_theme_font_size_override("font_size", UITheme.fs(13))
-		lbl.text = "%s (%d/%d)\n\"%s\"  —  +%d Gold" % [str(q["title"]), prog, goal, quote, int(q.get("reward_gold", 0))]
+		lbl.add_theme_font_size_override("font_size", UITheme.fs(14))
+		lbl.text = "%s (%d/%d)  •  +%d G" % [str(q["title"]), prog, goal, int(q.get("reward_gold", 0))]
 		if st == "ready_to_claim":
 			lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.58))
 		elif st == "completed":
@@ -1571,49 +1590,62 @@ func _build_death_panel(parent: Control) -> PanelContainer:
 
 
 func _build_victory_panel(parent: Control) -> PanelContainer:
-	var p := _make_centered_panel(parent, 540.0, 460.0, UITheme.COL_GOLD)
+	var p := _make_centered_panel(parent, 560.0, 470.0, UITheme.COL_GOLD)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 11)
+	vb.add_theme_constant_override("separation", 10)
 	p.add_child(vb)
-	vb.add_child(_make_title("DUNGEON ESCAPED!", UITheme.COL_GOLD))
+	var hdr := _make_title("DUNGEON ESCAPED!", UITheme.COL_GOLD)
+	vb.add_child(hdr)
+	_victory_title_lbl = hdr.find_child("*", true, false) as Label
 
-	var desc := Label.new()
-	desc.text = "The Obsidian Warden has fallen!\nStep into the sunlight—or test your strength in New Game+!"
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(desc)
+	_victory_desc_lbl = Label.new()
+	_victory_desc_lbl.text = "Woohoo! You beat the dungeon!"
+	_victory_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_victory_desc_lbl.add_theme_font_size_override("font_size", UITheme.fs(15))
+	_victory_desc_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	vb.add_child(_victory_desc_lbl)
 
 	_victory_stats_label = Label.new()
 	_victory_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_stats_label.add_theme_font_size_override("font_size", UITheme.fs(14))
 	_victory_stats_label.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0))
 	vb.add_child(_victory_stats_label)
 
-	var ng_btn := Button.new()
-	ng_btn.name = "NGPlusBtn"
-	ng_btn.text = "Continue to NEW GAME+"
-	ng_btn.custom_minimum_size = Vector2(0, 44)
-	ng_btn.add_theme_color_override("font_color", UITheme.COL_GOLD)
-	ng_btn.pressed.connect(func() -> void:
+	_victory_dev_lbl = Label.new()
+	_victory_dev_lbl.name = "DevCreditLabel"
+	_victory_dev_lbl.text = "★  Game Developer: Jinsu J  —  Thanks for Playing!  ★"
+	_victory_dev_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_dev_lbl.add_theme_font_size_override("font_size", UITheme.fs(14))
+	_victory_dev_lbl.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	vb.add_child(_victory_dev_lbl)
+
+	_victory_ng_btn = Button.new()
+	_victory_ng_btn.name = "NGPlusBtn"
+	_victory_ng_btn.text = "Continue to NEW GAME+"
+	_victory_ng_btn.custom_minimum_size = Vector2(0, UITheme.btn_h(44))
+	_victory_ng_btn.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	_victory_ng_btn.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_confirm")
 		get_tree().paused = false
 		ng_plus_requested.emit()
 	)
-	vb.add_child(ng_btn)
+	vb.add_child(_victory_ng_btn)
 
-	var again := Button.new()
-	again.name = "PlayAgainBtn"
-	again.text = "Start Fresh Run"
-	again.custom_minimum_size = Vector2(0, 42)
-	again.pressed.connect(func() -> void:
+	_victory_again_btn = Button.new()
+	_victory_again_btn.name = "PlayAgainBtn"
+	_victory_again_btn.text = "Play Again"
+	_victory_again_btn.custom_minimum_size = Vector2(0, UITheme.btn_h(42))
+	_victory_again_btn.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_confirm")
 		get_tree().paused = false
 		play_again_requested.emit()
 	)
-	vb.add_child(again)
+	vb.add_child(_victory_again_btn)
 
 	var menu_b := Button.new()
-	menu_b.text = "Return to Main Menu"
-	menu_b.custom_minimum_size = Vector2(0, 40)
+	menu_b.text = "Main Menu"
+	menu_b.custom_minimum_size = Vector2(0, UITheme.btn_h(40))
 	menu_b.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_click")
 		get_tree().paused = false

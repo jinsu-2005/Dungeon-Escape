@@ -299,8 +299,8 @@ func start_next_round() -> void:
 	elif current_boss.has_method("activate_miniboss"):
 		current_boss.call("activate_miniboss")
 
-	GameManager.room_entered.emit("boss_rush_arena", "BOSS RUSH — ROUND %d / %d: %s" % [current_round, TOTAL_ROUNDS, current_boss.enemy_name])
-	GameManager.toast_requested.emit("Round %d/%d Begins: %s!" % [current_round, TOTAL_ROUNDS, current_boss.enemy_name], Color(1.0, 0.65, 0.22))
+	GameManager.room_entered.emit("boss_rush_arena", "ROUND %d / %d: %s" % [current_round, TOTAL_ROUNDS, current_boss.enemy_name])
+	GameManager.toast_requested.emit("Boss %d/%d: %s!" % [current_round, TOTAL_ROUNDS, current_boss.enemy_name], Color(1.0, 0.72, 0.28))
 
 
 func _on_round_boss_died(_boss: EnemyBase) -> void:
@@ -325,9 +325,8 @@ func _complete_boss_rush() -> void:
 	rush_active = false
 	var medal := get_medal_for_time(rush_elapsed)
 	SaveManager.record_boss_rush_result(rush_elapsed, medal)
-	GameManager.grant_armor("abyssal_cuirass", true)
-	GameManager.grant_rune("thunder", "mythic")
-	GameManager.toast_requested.emit("BOSS RUSH CONQUERED! Time: %.1fs — %s MEDAL!" % [rush_elapsed, medal], Color(1.0, 0.85, 0.25))
+	GameManager.add_gold(500)
+	GameManager.toast_requested.emit("BOSS RUSH CHAMPION! %.1fs — %s MEDAL!" % [rush_elapsed, medal], Color(1.0, 0.85, 0.25))
 	menus.open_victory()
 
 
