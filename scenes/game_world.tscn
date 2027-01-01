@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/game_session.gd" id="1_sess"]
+
+[node name="GameWorld" type="Node"]
+script = ExtResource("1_sess")

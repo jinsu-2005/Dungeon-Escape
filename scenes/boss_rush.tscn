@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/modes/boss_rush_controller.gd" id="1_rush"]
+
+[node name="BossRush" type="Node"]
+script = ExtResource("1_rush")
