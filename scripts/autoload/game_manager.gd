@@ -886,7 +886,6 @@ func award_xp(raw_amount: int) -> void:
 		stats_changed.emit()
 		level_up_achieved.emit(skill_trees.player_level)
 		AudioManager.play_sfx("shrine_upgrade", 0.04, 1.5)
-		toast_requested.emit("LEVEL UP! Reached Level %d (+%d Skill Point — Press [U] Tome)" % [skill_trees.player_level, gained_levels], Color(1.0, 0.88, 0.30))
 		var p := get_tree().get_first_node_in_group("player") as Node3D
 		if p != null:
 			VFXManager.spawn_skill_burst(p.global_position, Color(1.0, 0.86, 0.28), 3.4)
@@ -1051,8 +1050,6 @@ func register_style_action(action_tag: String, base_points: float, charge_gain: 
 
 func try_trigger_overdrive() -> bool:
 	if not combo_style.trigger_overdrive():
-		if not combo_style.is_overdrive_active():
-			toast_requested.emit("Overdrive Charge: %d%% (Needs 100%%)" % roundi(combo_style.overdrive_charge), Color(1.0, 0.78, 0.32))
 		return false
 	player_hp = minf(get_max_hp(), player_hp + 28.0)
 	restore_mana(35.0)
@@ -1227,9 +1224,8 @@ func on_enemy_killed_detailed(species_id: String, world_pos: Vector3, was_burnin
 	award_xp(xp_val)
 	var ready_quests := quests.notify_enemy_killed(species_id, is_boss)
 	quests_updated.emit()
-	for qid: String in ready_quests:
-		var q: Dictionary = QuestSystem.QUEST_DB.get(qid, {})
-		toast_requested.emit("Quest Complete: %s! (Claim in Tome [U] or NPC)" % str(q.get("title", qid)), Color(0.45, 1.0, 0.58))
+	if not ready_quests.is_empty():
+		pass
 	check_achievements()
 
 
@@ -1250,7 +1246,7 @@ func discover_lore_tome(tome_id: String) -> Dictionary:
 	add_gold(35)
 	award_xp(55)
 	quests_updated.emit()
-	toast_requested.emit("Lore Codex Unlocked: %s (+55 XP)" % str(tome.get("title", tome_id)), Color(0.55, 0.90, 1.0))
+	toast_requested.emit("Read: %s (+35 Gold)" % str(tome.get("title", tome_id)), Color(0.55, 0.90, 1.0))
 	return tome
 
 
@@ -1322,8 +1318,6 @@ func purchase_armor(armor_id: String) -> bool:
 
 func grant_rune(rune_type: String, rarity: String = "uncommon") -> Dictionary:
 	var r := equipment.add_rune(rune_type, rarity)
-	var col := equipment.get_rarity_color(str(r.get("rarity", "common")))
-	toast_requested.emit("Rune Found: %s" % equipment.format_rune_title(r), col.lightened(0.15))
 	runes_changed.emit()
 	inventory_changed.emit()
 	return r
@@ -1539,7 +1533,9 @@ func purchase_upgrade(stat_key: String) -> bool:
 	if stat_key == "vitality":
 		player_hp = minf(get_max_hp(), player_hp + 35.0)
 	elif stat_key == "endurance":
+		upgrades["arcane"] = maxi(int(upgrades["arcane"]), int(upgrades["endurance"]))
 		player_stamina = get_max_stamina()
+		player_mana = get_max_mana()
 	elif stat_key == "arcane":
 		player_mana = get_max_mana()
 	stats_changed.emit()
