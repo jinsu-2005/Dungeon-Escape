@@ -802,17 +802,15 @@ class DungeonMinimap extends Control:
 
 		var scale_px := 7.6
 		var center := size * 0.5
-		var p := get_tree().get_first_node_in_group("player") as Node3D
+		var p := get_tree().get_first_node_in_group("player") as PlayerController
 		var cam_gx := 1.0
 		var cam_gz := 1.0
 		var facing := Vector2(0.0, -1.0)
 		if p != null:
 			cam_gx = p.global_position.x / DungeonData.TILE_SIZE
 			cam_gz = p.global_position.z / DungeonData.TILE_SIZE
-			var fwd := -p.global_transform.basis.z
-			var f2 := Vector2(fwd.x, fwd.z)
-			if f2.length_squared() > 0.001:
-				facing = f2.normalized()
+			var yaw: float = p._cam_yaw
+			facing = Vector2(-sin(yaw), -cos(yaw)).normalized()
 		else:
 			var rc := DungeonData.room_center_world(GameManager.current_room_id)
 			cam_gx = rc.x / DungeonData.TILE_SIZE
@@ -921,13 +919,16 @@ class DungeonMinimap extends Control:
 			draw_circle(dp, 4.0, Color(0.05, 0.05, 0.08, 0.95))
 			draw_rect(Rect2(dp.x - 2.6, dp.y - 1.5, 5.2, 4.0), UITheme.COL_GOLD, true)
 
-		# 4. Exact Live Player Facing Arrow at smooth center
-		var side := Vector2(-facing.y, facing.x)
-		var tri := PackedVector2Array([
-			center + facing * 7.5,
-			center - facing * 4.5 + side * 4.8,
-			center - facing * 4.5 - side * 4.8,
-		])
-		draw_circle(center, 8.5, Color(1.0, 0.88, 0.30, 0.25))
-		draw_colored_polygon(tri, Color(1.0, 0.94, 0.36))
-		draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), Color(0.06, 0.06, 0.10), 1.5)
+		# 4. Circular Radar Hero Marker + Rotating 360° Camera Vision Cone
+		var base_ang := atan2(facing.y, facing.x)
+		var cone_half := deg_to_rad(34.0)
+		var cone_r := 18.0
+		var cone_pts := PackedVector2Array([center])
+		for s in range(9):
+			var a := lerpf(base_ang - cone_half, base_ang + cone_half, float(s) / 8.0)
+			cone_pts.append(center + Vector2(cos(a), sin(a)) * cone_r)
+		draw_colored_polygon(cone_pts, Color(1.0, 0.92, 0.45, 0.34))
+		draw_circle(center, 8.5, Color(1.0, 0.88, 0.30, 0.24))
+		draw_circle(center, 5.8, Color(0.05, 0.06, 0.10, 0.96))
+		draw_circle(center, 4.4, Color(1.0, 0.93, 0.38))
+		draw_circle(center, 2.0, Color.WHITE)
