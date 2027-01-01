@@ -12,6 +12,7 @@ extends StaticBody3D
 @export var grant_armor_id: String = ""
 
 var opened: bool = false
+var _model_node: Node3D
 var _lid_node: Node3D
 var _glow_light: OmniLight3D
 
@@ -27,15 +28,8 @@ func _ready() -> void:
 	col.position = Vector3(0.0, 0.48, 0.0)
 	add_child(col)
 
-	var scene_path := "res://assets/models/props/chest_gold.glb" if is_gold_chest else "res://assets/models/props/chest.glb"
-	if ResourceLoader.exists(scene_path):
-		var ps := load(scene_path) as PackedScene
-		if ps:
-			var model := ps.instantiate() as Node3D
-			add_child(model)
-			_lid_node = model.find_child("chest_lid", true, false) as Node3D
-			if _lid_node == null:
-				_lid_node = model.find_child("chest_gold_lid", true, false) as Node3D
+	var already_opened := bool(GameManager.opened_chests.get(chest_id, false))
+	_load_chest_model(is_gold_chest and not already_opened, already_opened)
 
 	# Interaction trigger (layer 6) — generous 2.2m radius so chests always feel responsive
 	var area := Area3D.new()
@@ -59,11 +53,30 @@ func _ready() -> void:
 	_glow_light.shadow_enabled = false
 	add_child(_glow_light)
 
-	if GameManager.opened_chests.get(chest_id, false):
+	if already_opened:
 		opened = true
-		if _lid_node:
-			_lid_node.rotation_degrees.x = -105.0
 		_glow_light.visible = false
+
+
+func _load_chest_model(show_gold_pile: bool, open_immediately: bool) -> void:
+	if _model_node != null and is_instance_valid(_model_node):
+		_model_node.queue_free()
+		_model_node = null
+	_lid_node = null
+
+	var scene_path := "res://assets/models/props/chest_gold.glb" if show_gold_pile else "res://assets/models/props/chest.glb"
+	if not ResourceLoader.exists(scene_path):
+		return
+	var ps := load(scene_path) as PackedScene
+	if ps == null:
+		return
+	_model_node = ps.instantiate() as Node3D
+	add_child(_model_node)
+	_lid_node = _model_node.find_child("chest_lid", true, false) as Node3D
+	if _lid_node == null:
+		_lid_node = _model_node.find_child("chest_gold_lid", true, false) as Node3D
+	if open_immediately and _lid_node != null:
+		_lid_node.rotation_degrees.x = -105.0
 
 
 func can_interact() -> bool:
@@ -71,7 +84,7 @@ func can_interact() -> bool:
 
 
 func get_interact_prompt() -> String:
-	return SaveManager.format_prompt("interact", "Open Chest") if not opened else ""
+	return SaveManager.format_prompt("interact", "Open") if not opened else ""
 
 
 func interact(_player: Node) -> void:
@@ -84,28 +97,42 @@ func interact(_player: Node) -> void:
 
 	if _lid_node:
 		var tw := create_tween()
-		tw.tween_property(_lid_node, "rotation_degrees:x", -105.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_lid_node, "rotation_degrees:x", -105.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_gold_chest:
+		# Clear sculpted coins inside the chest shortly after collection so looted gold disappears cleanly
+		var empty_tw := create_tween()
+		empty_tw.tween_interval(0.75)
+		empty_tw.tween_callback(func() -> void:
+			if is_instance_valid(self):
+				VFXManager.spawn_gold_burst(global_position + Vector3(0.0, 0.85, 0.0))
+				_load_chest_model(false, true)
+		)
 	if _glow_light:
 		var ltw := create_tween()
 		ltw.tween_property(_glow_light, "light_energy", 0.0, 0.55)
 		ltw.tween_callback(func() -> void: _glow_light.visible = false)
 
-	var msgs: PackedStringArray = []
+	var total_gold := 0
+	var pot_msg := ""
 	if gold_reward > 0:
 		GameManager.add_gold(gold_reward)
 		AudioManager.play_sfx("coin", 0.08)
-		msgs.append("+%d Gold" % gold_reward)
+		total_gold += gold_reward
 	if not consumable_reward.is_empty() and consumable_count > 0:
 		var nid := GameManager.normalize_consumable_id(consumable_reward)
 		var added := GameManager.add_consumable(nid, consumable_count)
 		var overflow := consumable_count - added
 		var cdata: ConsumableData = GameManager.consumables_db.get(nid)
 		if added > 0:
-			msgs.append("+%d %s" % [added, cdata.display_name if cdata else nid])
+			pot_msg = "+%d %s" % [added, cdata.display_name if cdata else nid]
 		if overflow > 0:
 			var bonus_g := overflow * 20
 			GameManager.add_gold(bonus_g)
-			msgs.append("+%d Gold (Bag Full)" % bonus_g)
+			total_gold += bonus_g
+	if total_gold > 0:
+		VFXManager.spawn_damage_number(global_position + Vector3(0.0, 1.30, 0.0), "+%d Gold" % total_gold, Color(1.0, 0.88, 0.28), true)
+	if not pot_msg.is_empty():
+		VFXManager.spawn_damage_number(global_position + Vector3(0.0, 1.72, 0.0), pot_msg, Color(0.55, 0.96, 0.72), false)
 	if not grant_key_id.is_empty():
 		GameManager.add_key(grant_key_id, grant_key_name)
 		AudioManager.play_sfx("key", 0.05)
@@ -115,6 +142,4 @@ func interact(_player: Node) -> void:
 	if not grant_armor_id.is_empty():
 		GameManager.grant_armor(grant_armor_id, false)
 		AudioManager.play_sfx("shrine_upgrade", 0.06)
-	if not msgs.is_empty():
-		GameManager.toast_requested.emit("Chest Opened: " + ", ".join(msgs), Color(1.0, 0.86, 0.34))
 	GameManager.request_autosave(true)

@@ -35,18 +35,18 @@ func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Skeleton_Mage.glb", 1.05)
 	_attach_to_bone("handslot.r", "res://assets/models/weapons/wand.gltf", 1.15, Vector3.ZERO, Vector3.ZERO)
 	if model_node:
-		var wraith_mat := StandardMaterial3D.new()
-		wraith_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		wraith_mat.albedo_color = Color(0.32, 0.82, 1.0, 0.84)
-		wraith_mat.metallic = 0.25
-		wraith_mat.roughness = 0.18
-		wraith_mat.emission_enabled = true
-		wraith_mat.emission = Color(0.20, 0.72, 1.0)
-		wraith_mat.emission_energy_multiplier = 0.75
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("wand"):
-				mi.material_override = wraith_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.90, 0.98, 1.0),
+			"hat": Color(0.20, 0.52, 0.94),
+			"body": Color(0.34, 0.78, 0.98),
+			"limbs": Color(0.76, 0.92, 1.0),
+			"cape": Color(0.16, 0.40, 0.80),
+			"eyes": Color(0.52, 0.98, 1.0),
+			"accent_emit": Color(0.20, 0.74, 1.0),
+			"accent_energy": 0.14,
+			"metallic": 0.36,
+			"roughness": 0.32,
+		})
 
 
 func _physics_process(delta: float) -> void:

@@ -665,8 +665,8 @@ static func apply_layered_boss_palette(root: Node3D, palette: Dictionary) -> voi
 		if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
 			continue
 		var low := mi.name.to_lower()
-		# Preserve bespoke Sculta weapons, wings, and crowns with their native multi-part materials!
-		if low.contains("staff") or low.contains("scepter") or low.contains("maul") or low.contains("hammer") or low.contains("spear") or low.contains("wing") or low.contains("crown") or low.contains("core"):
+		# Preserve bespoke weapons, shields, books, wings, and crowns with their native multi-part materials!
+		if low.contains("staff") or low.contains("scepter") or low.contains("maul") or low.contains("hammer") or low.contains("spear") or low.contains("wing") or low.contains("crown") or low.contains("core") or low.contains("spellbook") or low.contains("smokebomb") or low.contains("dagger") or low.contains("wand") or low.contains("axe") or low.contains("knife") or low.contains("shield") or low.contains("sword") or low.contains("mug"):
 			continue
 		if low.contains("eyes"):
 			var em := StandardMaterial3D.new()

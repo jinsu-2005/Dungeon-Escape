@@ -383,6 +383,44 @@ func apply_armor_visuals_to_knight(knight_root: Node3D, override_armor_id: Strin
 		styled.emission_enabled = false
 		mi.set_surface_override_material(0, styled)
 
+	# Shield visual strictly follows equipped Armor tier — never tied to Swords!
+	for sh_name: String in ["Badge_Shield", "Round_Shield", "Spike_Shield", "Rectangle_Shield"]:
+		var sh := knight_root.find_child(sh_name, true, false) as MeshInstance3D
+		if sh == null:
+			continue
+		sh.visible = false
+		sh.material_override = null
+		if sh.mesh != null and sh.mesh.get_surface_count() > 0:
+			if not sh.has_meta("orig_shield_mat"):
+				var base_sh := sh.get_active_material(0)
+				if base_sh != null:
+					sh.set_meta("orig_shield_mat", base_sh.duplicate())
+			sh.set_surface_override_material(0, null)
+
+	var target_sh_name := "Badge_Shield"
+	var sh_tint := Color(1.0, 1.0, 1.0)
+	match aid:
+		"rare_armor":
+			target_sh_name = "Round_Shield"
+			sh_tint = Color(0.72, 0.88, 1.0)
+		"epic_armor":
+			target_sh_name = "Spike_Shield"
+			sh_tint = Color(0.68, 0.54, 0.94)
+		"legendary_armor":
+			target_sh_name = "Rectangle_Shield"
+			sh_tint = Color(1.0, 0.90, 0.56)
+	var active_sh := knight_root.find_child(target_sh_name, true, false) as MeshInstance3D
+	if active_sh != null:
+		active_sh.visible = true
+		if aid != "common_armor" and active_sh.mesh != null and active_sh.mesh.get_surface_count() > 0:
+			var orig_sh := active_sh.get_meta("orig_shield_mat", null) as StandardMaterial3D
+			var sh_mat := (orig_sh.duplicate() as StandardMaterial3D) if orig_sh != null else StandardMaterial3D.new()
+			sh_mat.albedo_color = sh_tint
+			sh_mat.metallic = met + 0.14
+			sh_mat.roughness = maxf(0.24, rough - 0.06)
+			sh_mat.emission_enabled = false
+			active_sh.set_surface_override_material(0, sh_mat)
+
 
 # ================= LIGHTWEIGHT COMPATIBILITY STUBS =================
 

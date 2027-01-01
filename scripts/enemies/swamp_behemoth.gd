@@ -34,17 +34,16 @@ func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Barbarian.glb", 1.38)
 	_attach_to_bone("handslot.r", "res://assets/models/weapons/axe_2handed.gltf", 1.18, Vector3.ZERO, Vector3.ZERO)
 	if model_node:
-		var bog_mat := StandardMaterial3D.new()
-		bog_mat.albedo_color = Color(0.18, 0.34, 0.18)
-		bog_mat.metallic = 0.35
-		bog_mat.roughness = 0.56
-		bog_mat.emission_enabled = true
-		bog_mat.emission = Color(0.24, 0.84, 0.28)
-		bog_mat.emission_energy_multiplier = 0.38
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.to_lower().contains("axe"):
-				mi.material_override = bog_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.84, 0.90, 0.72),
+			"hat": Color(0.36, 0.56, 0.26),
+			"body": Color(0.28, 0.48, 0.30),
+			"limbs": Color(0.46, 0.62, 0.38),
+			"cape": Color(0.52, 0.32, 0.18),
+			"eyes": Color(0.58, 1.0, 0.26),
+			"metallic": 0.26,
+			"roughness": 0.48,
+		})
 	if status != null:
 		status.set_resistance("poison", 0.80)
 

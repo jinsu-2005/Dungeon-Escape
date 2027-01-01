@@ -384,7 +384,8 @@ static func _tint_textured_weapon(mi: MeshInstance3D, tint: Color, met: float, r
 static func apply_sword_visuals_to_knight(knight_root: Node3D, weapon_id: String) -> void:
 	if knight_root == null:
 		return
-	for node_name: String in ["1H_Sword_Offhand", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "1H_Sword", "Badge_Shield"]:
+	# Strictly manage Sword meshes only — Shields are owned by EquipmentSystem.apply_armor_visuals_to_knight()!
+	for node_name: String in ["1H_Sword_Offhand", "2H_Sword", "1H_Sword"]:
 		var n := knight_root.find_child(node_name, true, false) as Node3D
 		if n:
 			n.visible = false
@@ -400,32 +401,17 @@ static func apply_sword_visuals_to_knight(knight_root: Node3D, weapon_id: String
 			if sword_1h:
 				sword_1h.visible = true
 				_tint_textured_weapon(sword_1h, Color(0.72, 0.90, 1.0), 0.78, 0.22, Color(0.18, 0.56, 1.0), 0.14)
-			var rnd := knight_root.find_child("Round_Shield", true, false) as MeshInstance3D
-			if rnd:
-				rnd.visible = true
-				_tint_textured_weapon(rnd, Color(0.74, 0.88, 1.0), 0.62, 0.30)
 		"epic_sword":
 			if sword_2h:
 				sword_2h.visible = true
 				_tint_textured_weapon(sword_2h, Color(0.80, 0.64, 1.0), 0.82, 0.20, Color(0.56, 0.22, 0.95), 0.18)
-			var spk := knight_root.find_child("Spike_Shield", true, false) as MeshInstance3D
-			if spk:
-				spk.visible = true
-				_tint_textured_weapon(spk, Color(0.58, 0.48, 0.78), 0.72, 0.28)
 		"legendary_sword":
 			if sword_2h:
 				sword_2h.visible = true
 				_tint_textured_weapon(sword_2h, Color(1.0, 0.90, 0.54), 0.88, 0.18, Color(1.0, 0.72, 0.16), 0.20)
-			var rect_sh := knight_root.find_child("Rectangle_Shield", true, false) as MeshInstance3D
-			if rect_sh:
-				rect_sh.visible = true
-				_tint_textured_weapon(rect_sh, Color(1.0, 0.88, 0.58), 0.78, 0.24)
 		_:
 			if sword_1h:
 				sword_1h.visible = true
-			var badge_shield := knight_root.find_child("Badge_Shield", true, false) as Node3D
-			if badge_shield:
-				badge_shield.visible = true
 
 
 func set_touch_move_vector(vec: Vector2) -> void:

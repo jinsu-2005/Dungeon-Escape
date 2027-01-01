@@ -31,17 +31,16 @@ func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Rogue_Hooded.glb", 1.08)
 	_attach_to_bone("handslot.r", "res://assets/models/weapons/smokebomb.gltf", 1.15, Vector3.ZERO, Vector3.ZERO)
 	if model_node:
-		var mire_mat := StandardMaterial3D.new()
-		mire_mat.albedo_color = Color(0.22, 0.46, 0.24)
-		mire_mat.metallic = 0.25
-		mire_mat.roughness = 0.50
-		mire_mat.emission_enabled = true
-		mire_mat.emission = Color(0.18, 0.78, 0.24)
-		mire_mat.emission_energy_multiplier = 0.42
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.to_lower().contains("smokebomb"):
-				mi.material_override = mire_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.86, 0.94, 0.80),
+			"hat": Color(0.24, 0.58, 0.30),
+			"body": Color(0.26, 0.44, 0.32),
+			"limbs": Color(0.44, 0.54, 0.36),
+			"cape": Color(0.44, 0.78, 0.24),
+			"eyes": Color(0.58, 1.0, 0.28),
+			"metallic": 0.22,
+			"roughness": 0.48,
+		})
 	if status != null:
 		status.set_resistance("poison", 0.85)
 

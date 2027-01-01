@@ -41,17 +41,16 @@ func _setup_visuals() -> void:
 			var kn := model_node.find_child(show_name, true, false) as Node3D
 			if kn:
 				kn.visible = true
-		var cloak_mat := StandardMaterial3D.new()
-		cloak_mat.albedo_color = Color(0.22, 0.16, 0.30)
-		cloak_mat.metallic = 0.25
-		cloak_mat.roughness = 0.48
-		cloak_mat.emission_enabled = true
-		cloak_mat.emission = Color(0.54, 0.16, 0.42)
-		cloak_mat.emission_energy_multiplier = 0.25
-		for mname: String in ["Rogue_Cape", "Rogue_Body", "Rogue_Head_Hooded"]:
-			var mi := model_node.find_child(mname, true, false) as MeshInstance3D
-			if mi:
-				mi.material_override = cloak_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.94, 0.88, 0.84),
+			"hat": Color(0.34, 0.20, 0.48),
+			"body": Color(0.28, 0.24, 0.40),
+			"limbs": Color(0.46, 0.34, 0.56),
+			"cape": Color(0.72, 0.16, 0.44),
+			"eyes": Color(1.0, 0.32, 0.62),
+			"metallic": 0.28,
+			"roughness": 0.44,
+		})
 
 
 func _physics_process(delta: float) -> void:

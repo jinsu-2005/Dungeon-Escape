@@ -47,11 +47,9 @@ func _ready() -> void:
 	GameManager.absorb_shield = 0.0
 	GameManager.skill_cooldowns = [0.0, 0.0, 0.0, 0.0]
 	GameManager.stats_changed.emit()
-	# Give challengers starting supplies & weapons if launching fresh into Boss Rush
-	if GameManager.unlocked_weapons.size() <= 1:
-		for wid: String in ["rare_sword", "epic_sword"]:
-			GameManager.unlock_weapon(wid)
-		GameManager.add_gold(160)
+	# Give fresh Boss Rush challengers starter Gold for the Shop — never silently unlock unbought swords!
+	if GameManager.gold < 220:
+		GameManager.add_gold(220 - GameManager.gold)
 
 	_setup_environment()
 	arena_root = Node3D.new()

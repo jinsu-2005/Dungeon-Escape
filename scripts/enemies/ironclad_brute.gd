@@ -33,14 +33,16 @@ func _setup_visuals() -> void:
 		var axe_2h := model_node.find_child("2H_Axe", true, false) as Node3D
 		if axe_2h:
 			axe_2h.visible = true
-		# Tint dark iron-crimson armor palette to distinguish cleanly as an enemy brute
-		var body_mesh := model_node.find_child("Barbarian_Body", true, false) as MeshInstance3D
-		if body_mesh and body_mesh.get_surface_override_material_count() >= 0:
-			var tint := StandardMaterial3D.new()
-			tint.albedo_color = Color(0.28, 0.20, 0.22)
-			tint.metallic = 0.55
-			tint.roughness = 0.45
-			body_mesh.material_override = tint
+		# Multi-tone iron & crimson war-plate preserving KayKit Barbarian strap & buckle textures
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.96, 0.88, 0.82),
+			"hat": Color(0.58, 0.52, 0.60),
+			"body": Color(0.72, 0.30, 0.26),
+			"limbs": Color(0.64, 0.56, 0.52),
+			"cape": Color(0.56, 0.16, 0.14),
+			"metallic": 0.36,
+			"roughness": 0.44,
+		})
 	if hp_bar_root:
 		hp_bar_root.position.y = 2.75
 

@@ -35,17 +35,18 @@ func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Mage.glb", 1.10)
 	_attach_to_bone("handslot.l", "res://assets/models/weapons/spellbook_closed.gltf", 1.05, Vector3.ZERO, Vector3.ZERO)
 	if model_node:
-		var void_mat := StandardMaterial3D.new()
-		void_mat.albedo_color = Color(0.18, 0.14, 0.42)
-		void_mat.metallic = 0.42
-		void_mat.roughness = 0.22
-		void_mat.emission_enabled = true
-		void_mat.emission = Color(0.54, 0.36, 1.0)
-		void_mat.emission_energy_multiplier = 0.72
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.to_lower().contains("spellbook"):
-				mi.material_override = void_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.95, 0.90, 0.98),
+			"hat": Color(0.46, 0.22, 0.86),
+			"body": Color(0.24, 0.22, 0.56),
+			"limbs": Color(0.56, 0.44, 0.88),
+			"cape": Color(0.68, 0.24, 0.92),
+			"eyes": Color(0.75, 0.52, 1.0),
+			"accent_emit": Color(0.42, 0.24, 0.90),
+			"accent_energy": 0.14,
+			"metallic": 0.30,
+			"roughness": 0.38,
+		})
 
 
 func _physics_process(delta: float) -> void:

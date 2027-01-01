@@ -33,16 +33,16 @@ func _setup_visuals() -> void:
 	_attach_to_bone("handslot.r", "res://assets/models/weapons/dagger.gltf", 1.15)
 	_attach_to_bone("handslot.l", "res://assets/models/weapons/dagger.gltf", 1.15)
 	if model_node:
-		var blight_mat := StandardMaterial3D.new()
-		blight_mat.albedo_color = Color(0.24, 0.42, 0.22)
-		blight_mat.roughness = 0.55
-		blight_mat.emission_enabled = true
-		blight_mat.emission = Color(0.18, 0.72, 0.20)
-		blight_mat.emission_energy_multiplier = 0.38
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("dagger"):
-				mi.material_override = blight_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.86, 0.92, 0.76),
+			"hat": Color(0.28, 0.58, 0.24),
+			"body": Color(0.32, 0.62, 0.34),
+			"limbs": Color(0.56, 0.70, 0.46),
+			"cape": Color(0.22, 0.48, 0.22),
+			"eyes": Color(0.52, 1.0, 0.22),
+			"metallic": 0.18,
+			"roughness": 0.50,
+		})
 
 
 func _start_attack(_player: PlayerController) -> void:

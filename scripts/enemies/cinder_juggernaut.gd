@@ -32,17 +32,18 @@ func _setup_visuals() -> void:
 	_setup_model_scene("res://assets/models/characters/Skeleton_Warrior.glb", 1.34)
 	_attach_to_bone("handslot.r", "res://assets/models/weapons/axe_2handed.gltf", 1.15)
 	if model_node:
-		var magma_mat := StandardMaterial3D.new()
-		magma_mat.albedo_color = Color(0.18, 0.14, 0.14)
-		magma_mat.metallic = 0.86
-		magma_mat.roughness = 0.30
-		magma_mat.emission_enabled = true
-		magma_mat.emission = Color(1.0, 0.34, 0.06)
-		magma_mat.emission_energy_multiplier = 0.65
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.contains("axe"):
-				mi.material_override = magma_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(0.88, 0.76, 0.62),
+			"hat": Color(0.92, 0.46, 0.16),
+			"body": Color(0.36, 0.28, 0.30),
+			"limbs": Color(0.78, 0.44, 0.24),
+			"cape": Color(0.82, 0.22, 0.12),
+			"eyes": Color(1.0, 0.62, 0.14),
+			"accent_emit": Color(0.95, 0.34, 0.08),
+			"accent_energy": 0.16,
+			"metallic": 0.56,
+			"roughness": 0.34,
+		})
 
 
 func _start_windup(player: PlayerController) -> void:

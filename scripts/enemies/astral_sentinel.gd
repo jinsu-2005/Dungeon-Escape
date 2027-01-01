@@ -35,17 +35,16 @@ func _setup_visuals() -> void:
 			var n := model_node.find_child(n_name, true, false) as Node3D
 			if n:
 				n.visible = false
-		var astral_mat := StandardMaterial3D.new()
-		astral_mat.albedo_color = Color(0.92, 0.84, 0.52)
-		astral_mat.metallic = 0.90
-		astral_mat.roughness = 0.20
-		astral_mat.emission_enabled = true
-		astral_mat.emission = Color(0.46, 0.84, 1.0)
-		astral_mat.emission_energy_multiplier = 0.45
-		for child in model_node.find_children("*", "MeshInstance3D", true, false):
-			var mi := child as MeshInstance3D
-			if mi and not mi.name.to_lower().contains("spear"):
-				mi.material_override = astral_mat
+		EnemyBase.apply_layered_boss_palette(model_node, {
+			"head": Color(1.0, 0.96, 0.90),
+			"hat": Color(1.0, 0.86, 0.48),
+			"body": Color(0.86, 0.90, 0.98),
+			"limbs": Color(0.68, 0.82, 1.0),
+			"cape": Color(0.28, 0.22, 0.76),
+			"eyes": Color(0.52, 0.94, 1.0),
+			"metallic": 0.48,
+			"roughness": 0.28,
+		})
 
 
 func _start_windup(_player: PlayerController) -> void:
