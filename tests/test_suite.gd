@@ -349,12 +349,25 @@ func _test_live_52_room_world_simulation() -> void:
 		await get_tree().physics_frame
 
 	assert_true(session.world != null and session.world.player != null, "DungeonWorld and Player spawned")
-	assert_true(session.screen_fx != null and session.tome != null and session.profiler != null and session.full_map != null and session.ending_seq != null, "ScreenFX, Tome, FullMap, EndingSequence, and Profiler attached")
+	assert_true(session.screen_fx != null and session.profiler != null and session.full_map != null and session.ending_seq != null, "ScreenFX, FullMap, EndingSequence, and Profiler attached (6-Tab Tome removed)")
+	assert_true(session.hud.root_ctrl.find_child("StyleOverdrivePanel", true, false) == null, "HUD removed Style/Overdrive clutter")
+	assert_true(session.hud.root_ctrl.find_child("AchievementBanner", true, false) == null, "HUD removed Achievement banner spam")
+	assert_true(session.hud.root_ctrl.find_child("GoalCard", true, false) != null, "HUD shows clean 1-line GoalCard")
+	var touch_texts := _collect_control_texts(session.hud.touch_controls)
+	assert_true(touch_texts.contains("MAP") and touch_texts.contains("GEAR") and touch_texts.contains("PAUSE"), "Android TouchControls has clean MAP/GEAR/PAUSE bar")
+	assert_true(not touch_texts.contains("HERO") and not touch_texts.contains("ULT"), "Android TouchControls removed HERO & ULT clutter")
+	session.menus.open_pause()
+	var pause_texts := _collect_control_texts(session.menus.pause_panel)
+	assert_true(pause_texts.contains("Gear & Potions") and pause_texts.contains("Dungeon Map") and not pause_texts.contains("Hero Book"), "Pause menu has Gear & Potions + Dungeon Map and NO Hero Book")
+	session.menus.close_all()
+	session.menus.open_shrine()
+	var shrine_texts := _collect_control_texts(session.menus.shrine_panel)
+	assert_true(shrine_texts.contains("+Max Health") and shrine_texts.contains("+Attack Power") and shrine_texts.contains("+Stamina & Magic") and shrine_texts.contains("Refill Health Potions"), "Shrine displays 4 simple Gold buttons")
+	session.menus.close_all()
 	session.full_map.open_map()
 	assert_true(session.full_map.is_open(), "FullMapOverlay opens cleanly")
 	session.full_map.close_map()
 	assert_true(not session.full_map.is_open(), "FullMapOverlay closes cleanly")
-	assert_eq(session.tome.tabs.get_tab_count(), 6, "CharacterTomeUI has all 6 tabs")
 	var player := session.world.player
 	assert_true(player.familiar != null, "ArcaneFamiliar mounted on Player")
 	assert_true(player.camera != null and player.camera.current, "Player 3D camera is active")
@@ -420,12 +433,10 @@ func _test_live_52_room_world_simulation() -> void:
 	assert_eq(GameManager.current_room_id, "room_51_shrine_of_stars", "Player arrived at Shrine of Stars")
 	assert_eq(AudioManager.get_reverb_preset(), "astral", "Act VII activates Astral biome reverb preset")
 
-	# 6-Tab Tome UI & Morwen NPC Dialogue
-	session.tome.open_tome(4)
-	assert_true(session.tome.is_open() and session.tome.tabs.current_tab == 4, "Tab 5 (Alchemy & Forge) opens cleanly")
-	session.tome.open_tome(5)
-	assert_true(session.tome.tabs.current_tab == 5, "Tab 6 (Feats of Valor) opens cleanly")
-	session.tome.close_tome()
+	# Simple Gear & Potions screen & Morwen NPC Dialogue
+	session.menus.open_inventory()
+	assert_true(session.menus.active_modal == session.menus.inventory_panel, "Simple Gear & Potions screen opens cleanly")
+	session.menus.close_all()
 
 	session.menus.open_npc_dialogue("morwen")
 	assert_true(session.menus.active_modal == session.menus.npc_dialogue_panel, "Alchemist Morwen dialogue opens cleanly")

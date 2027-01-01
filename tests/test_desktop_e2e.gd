@@ -196,9 +196,12 @@ func _run_e2e() -> void:
 
 	GameManager.combo_style.add_overdrive_charge(100.0)
 	check(GameManager.try_trigger_overdrive(), "Triggered Sovereign Overdrive in live session")
-	session.tome.open_tome(4)
-	check(session.tome.is_open() and session.tome.tabs.get_tab_count() == 6, "6-Tab Tome opens to Alchemy & Forge")
-	session.tome.close_tome()
+	session.menus.open_inventory()
+	check(session.menus.active_modal == session.menus.inventory_panel, "Simple Gear & Potions screen opens cleanly")
+	session.menus.close_all()
+	session.full_map.open_map()
+	check(session.full_map.is_open(), "Always-visible Full Map opens cleanly")
+	session.full_map.close_map()
 
 	# 9. Final Climax: Obsidian Warden -> Escape Portal -> Victory -> Save v4 Reload -> New Game+
 	var boss := _find_of_type(world.room_nodes["room_12_boss_arena"], ObsidianWarden) as ObsidianWarden
