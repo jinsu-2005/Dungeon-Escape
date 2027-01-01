@@ -125,13 +125,13 @@ func get_interact_prompt() -> String:
 		return ""
 	if locked_by_mechanism:
 		if door_id == "door_11_12":
-			return "Sealed — Beat Sub-Bosses (%d / %d)" % [GameManager.get_sub_bosses_defeated_count(), GameManager.SUB_BOSS_TOTAL]
-		return "Locked — %s" % mechanism_hint
+			return "Sealed (%d/%d)" % [GameManager.get_sub_bosses_defeated_count(), GameManager.SUB_BOSS_TOTAL]
+		return "Locked"
 	if not required_key_id.is_empty():
 		if GameManager.has_key(required_key_id):
-			return SaveManager.format_prompt("interact", "Unlock (%s)" % required_key_name)
-		return "Locked — Need %s" % required_key_name
-	return SaveManager.format_prompt("interact", "Open Door")
+			return SaveManager.format_prompt("interact", "Unlock")
+		return "Need %s" % required_key_name
+	return SaveManager.format_prompt("interact", "Open")
 
 
 func interact(_player: Node) -> void:

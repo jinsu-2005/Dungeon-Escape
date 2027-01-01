@@ -52,7 +52,7 @@ func can_interact() -> bool:
 
 
 func get_interact_prompt() -> String:
-	return SaveManager.format_prompt("interact", "Trade with %s" % npc_name)
+	return SaveManager.format_prompt("interact", "Shop")
 
 
 func interact(_player: Node) -> void:

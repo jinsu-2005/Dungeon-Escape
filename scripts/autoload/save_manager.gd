@@ -158,7 +158,7 @@ func is_touch_enabled() -> bool:
 
 func format_prompt(action_name: String, verb_text: String) -> String:
 	if is_android_platform():
-		return "Tap to %s" % verb_text
+		return verb_text
 	return "[%s] %s" % [get_action_glyph(action_name), verb_text]
 
 

@@ -90,8 +90,8 @@ func can_interact() -> bool:
 
 func get_interact_prompt() -> String:
 	if portal_active:
-		return SaveManager.format_prompt("interact", "Enter Escape Portal")
-	return "Sealed — Beat The Obsidian Warden first"
+		return SaveManager.format_prompt("interact", "Escape")
+	return "Sealed"
 
 
 func interact(_player: Node) -> void:

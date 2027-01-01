@@ -50,7 +50,10 @@ var _goal_label: Label
 
 var _prompt_panel: PanelContainer
 var _prompt_btn: Button
-var _toast_box: VBoxContainer
+var _prompt_snapped: bool = false
+var _notice_panel: PanelContainer
+var _notice_label: Label
+var _notice_tween: Tween
 var _controls_hint: Label
 var _map_poll_accum: float = 0.0
 
@@ -102,13 +105,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _prompt_panel != null and _prompt_panel.visible:
+		_update_floating_prompt_pos(delta)
 	_map_poll_accum += delta
 	if _map_poll_accum >= 0.05:
 		_map_poll_accum = 0.0
 		if _minimap != null:
 			_minimap.queue_redraw()
 		if GameManager.game_mode == "boss_rush":
-			_refresh_goal()
+			_refresh_hud()
 
 
 func _build_vitals_panel() -> void:
@@ -441,40 +446,50 @@ func _build_skill_bar() -> void:
 
 
 func _build_bottom_prompts() -> void:
-	_toast_box = VBoxContainer.new()
-	_toast_box.name = "ToastFeed"
-	_toast_box.anchor_left = 0.0
-	_toast_box.anchor_top = 1.0
-	_toast_box.anchor_bottom = 1.0
-	_toast_box.offset_left = 18.0
-	_toast_box.offset_top = -310.0
-	_toast_box.offset_right = 420.0
-	_toast_box.offset_bottom = -230.0
-	_toast_box.alignment = BoxContainer.ALIGNMENT_END
-	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_ctrl.add_child(_toast_box)
+	# Single sleek top-center micro-pill for important events only (zero left-side toast spam!)
+	_notice_panel = PanelContainer.new()
+	_notice_panel.name = "TopNoticePill"
+	_notice_panel.anchor_left = 0.5
+	_notice_panel.anchor_right = 0.5
+	_notice_panel.offset_left = -210.0
+	_notice_panel.offset_top = 62.0
+	_notice_panel.offset_right = 210.0
+	_notice_panel.offset_bottom = 98.0
+	_notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.06, 0.07, 0.12, 0.90), UITheme.COL_GOLD, 2, 16, 6))
+	_notice_panel.modulate.a = 0.0
+	_notice_panel.visible = false
+	root_ctrl.add_child(_notice_panel)
 
+	_notice_label = Label.new()
+	_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_notice_label.add_theme_font_size_override("font_size", UITheme.fs(14))
+	_notice_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	_notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice_panel.add_child(_notice_label)
+
+	# Compact near-object floating 1-word interaction pill (projected near active 3D object!)
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.name = "InteractPrompt"
-	_prompt_panel.anchor_left = 0.5
-	_prompt_panel.anchor_top = 1.0
-	_prompt_panel.anchor_right = 0.5
-	_prompt_panel.anchor_bottom = 1.0
-	_prompt_panel.offset_left = -210.0
-	_prompt_panel.offset_top = -146.0
-	_prompt_panel.offset_right = 210.0
-	_prompt_panel.offset_bottom = -100.0
+	_prompt_panel.anchor_left = 0.0
+	_prompt_panel.anchor_top = 0.0
+	_prompt_panel.anchor_right = 0.0
+	_prompt_panel.anchor_bottom = 0.0
+	_prompt_panel.custom_minimum_size = Vector2(106.0, 46.0)
 	_prompt_panel.visible = false
-	_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.09, 0.10, 0.16, 0.94), UITheme.COL_GOLD, 2, 22, 4))
+	_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.08, 0.10, 0.17, 0.95), UITheme.COL_GOLD, 2, 22, 6))
 	root_ctrl.add_child(_prompt_panel)
 
 	_prompt_btn = Button.new()
 	_prompt_btn.name = "PromptActionBtn"
 	_prompt_btn.flat = true
 	_prompt_btn.focus_mode = Control.FOCUS_NONE
-	_prompt_btn.add_theme_font_size_override("font_size", UITheme.fs(15))
+	_prompt_btn.custom_minimum_size = Vector2(92.0, 36.0)
+	_prompt_btn.add_theme_font_size_override("font_size", UITheme.fs(17))
 	_prompt_btn.add_theme_color_override("font_color", UITheme.COL_GOLD)
 	_prompt_btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	_prompt_btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 	_prompt_btn.pressed.connect(func() -> void: prompt_clicked.emit())
 	_prompt_panel.add_child(_prompt_btn)
 
@@ -529,26 +544,18 @@ func _refresh_platform_layout() -> void:
 			_minimap_panel.offset_right = -16.0
 			_minimap_panel.offset_bottom = 186.0
 	if _goal_panel:
-		# v4.1: Remove noisy yellow Goal box in Campaign; show compact clean mode counter ONLY in Boss Rush / Endless Abyss!
-		_goal_panel.visible = not is_campaign
-		_goal_panel.offset_left = -160.0
-		_goal_panel.offset_top = 14.0
-		_goal_panel.offset_right = -14.0
-		_goal_panel.offset_bottom = 56.0
+		# v4.2: Completely remove annoying right-side floating text box in ALL modes!
+		_goal_panel.visible = false
 	if _prompt_panel:
-		if is_and:
-			_prompt_panel.offset_left = -190.0
-			_prompt_panel.offset_top = -76.0
-			_prompt_panel.offset_right = 190.0
-			_prompt_panel.offset_bottom = -22.0
-		else:
-			_prompt_panel.offset_left = -210.0
-			_prompt_panel.offset_top = -146.0
-			_prompt_panel.offset_right = 210.0
-			_prompt_panel.offset_bottom = -100.0
+		_prompt_panel.custom_minimum_size = Vector2(114.0, 50.0) if is_and else Vector2(104.0, 42.0)
+	if _prompt_btn:
+		_prompt_btn.add_theme_font_size_override("font_size", UITheme.fs(18 if is_and else 15))
 	if _room_banner_panel:
 		_room_banner_panel.offset_top = 66.0 if is_and else 14.0
 		_room_banner_panel.offset_bottom = 108.0 if is_and else 56.0
+	if _notice_panel:
+		_notice_panel.offset_top = 114.0 if is_and else 64.0
+		_notice_panel.offset_bottom = 152.0 if is_and else 100.0
 	if _boss_panel:
 		_boss_panel.offset_top = 70.0 if is_and else 18.0
 		_boss_panel.offset_bottom = 132.0 if is_and else 80.0
@@ -618,7 +625,18 @@ func _refresh_hud() -> void:
 		if bool(GameManager.keys.get(k_id, false)):
 			key_cnt += 1
 	var diff_txt := GameManager.get_difficulty_label().to_upper()
-	if key_cnt <= 0:
+	if GameManager.game_mode == "endless_abyss":
+		_keys_row.visible = true
+		_keys_label.text = "Floor %d  •  %s" % [GameManager.abyss_current_floor, diff_txt]
+		_vitals_panel.offset_bottom = 136.0 if not is_and else 142.0
+	elif GameManager.game_mode == "boss_rush":
+		var ctrl := get_parent() as BossRushController
+		var rnd := ctrl.current_round if ctrl else 1
+		var secs := ctrl.rush_elapsed if ctrl else 0.0
+		_keys_row.visible = true
+		_keys_label.text = "Boss %d/%d  •  %.0fs  •  %s" % [rnd, BossRushController.TOTAL_ROUNDS, secs, diff_txt]
+		_vitals_panel.offset_bottom = 136.0 if not is_and else 142.0
+	elif key_cnt <= 0:
 		_keys_row.visible = false
 		_vitals_panel.offset_bottom = 114.0 if not is_and else 120.0
 	else:
@@ -679,32 +697,74 @@ func _on_room_entered(rid: String, title: String) -> void:
 
 
 func _on_prompt_changed(text: String) -> void:
-	_prompt_panel.visible = not text.is_empty()
+	var show_now := not text.is_empty()
+	_prompt_panel.visible = show_now
 	_prompt_btn.text = text
+	if show_now:
+		_prompt_panel.reset_size()
+		_prompt_snapped = false
+		_update_floating_prompt_pos(1.0)
+
+
+func _update_floating_prompt_pos(delta: float) -> void:
+	if _prompt_panel == null or root_ctrl == null:
+		return
+	var vp := root_ctrl.size
+	if vp.x < 10.0 or vp.y < 10.0:
+		vp = Vector2(1280.0, 720.0)
+	var psize := _prompt_panel.get_combined_minimum_size()
+	var pw := maxf(psize.x + 26.0, 108.0)
+	var ph := maxf(psize.y, 46.0)
+	_prompt_panel.size = Vector2(pw, ph)
+
+	# Default fallback: clean center-middle band well above bottom buttons
+	var target := Vector2(vp.x * 0.5 - pw * 0.5, vp.y * 0.54 - ph * 0.5)
+	var p := get_tree().get_first_node_in_group("player") as PlayerController
+	if p != null and p.camera != null and p.get_active_interactable() != null:
+		var world_anchor := p.get_active_interactable_world_pos() + Vector3(0.0, 1.85, 0.0)
+		if not p.camera.is_position_behind(world_anchor):
+			var sp := p.camera.unproject_position(world_anchor)
+			target = Vector2(sp.x - pw * 0.5, sp.y - ph * 0.5)
+
+	var min_x := vp.x * 0.22
+	var max_x := maxf(min_x, vp.x * 0.78 - pw)
+	var min_y := vp.y * 0.20
+	var max_y := maxf(min_y, vp.y * 0.66 - ph)
+	target.x = clampf(target.x, min_x, max_x)
+	target.y = clampf(target.y, min_y, max_y)
+
+	if not _prompt_snapped:
+		_prompt_panel.position = target
+		_prompt_snapped = true
+	else:
+		_prompt_panel.position = _prompt_panel.position.lerp(target, minf(1.0, 18.0 * delta))
 
 
 func _show_toast(message: String, color: Color) -> void:
+	if _notice_panel == null or _notice_label == null:
+		return
 	var trimmed := message.strip_edges()
 	if trimmed.is_empty():
 		return
-	# Deduplicate identical active toasts so tapping a locked door never spams lines
-	for child in _toast_box.get_children():
-		if child is Label and (child as Label).text == trimmed:
-			return
-	var lbl := Label.new()
-	lbl.text = trimmed
-	lbl.add_theme_font_size_override("font_size", UITheme.fs(14))
-	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.95))
-	lbl.add_theme_constant_override("outline_size", 4)
-	_toast_box.add_child(lbl)
-	if _toast_box.get_child_count() > 2:
-		_toast_box.get_child(0).queue_free()
-	var tw := lbl.create_tween()
-	tw.set_ignore_time_scale(true)
-	tw.tween_interval(1.8)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.40)
-	tw.tween_callback(lbl.queue_free)
+	# Keep notices ultra-short and sleek inside a single auto-fading top-center micro-pill
+	if trimmed.length() > 48:
+		trimmed = trimmed.substr(0, 45) + "..."
+	_notice_label.text = trimmed
+	_notice_label.add_theme_color_override("font_color", color)
+	_notice_panel.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.06, 0.07, 0.12, 0.90), color, 2, 16, 6))
+	_notice_panel.visible = true
+	if _notice_tween != null and _notice_tween.is_valid():
+		_notice_tween.kill()
+	_notice_panel.modulate.a = 0.0
+	_notice_tween = create_tween()
+	_notice_tween.set_ignore_time_scale(true)
+	_notice_tween.tween_property(_notice_panel, "modulate:a", 1.0, 0.14)
+	_notice_tween.tween_interval(1.35)
+	_notice_tween.tween_property(_notice_panel, "modulate:a", 0.0, 0.30)
+	_notice_tween.tween_callback(func() -> void:
+		if is_instance_valid(_notice_panel):
+			_notice_panel.visible = false
+	)
 
 
 func _on_boss_started(boss_name: String, max_hp: float) -> void:

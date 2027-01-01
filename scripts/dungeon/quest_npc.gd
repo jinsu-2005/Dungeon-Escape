@@ -106,8 +106,7 @@ func can_interact() -> bool:
 
 
 func get_interact_prompt() -> String:
-	var ndef: Dictionary = QuestSystem.NPC_DB.get(npc_id, QuestSystem.NPC_DB["vex"])
-	return SaveManager.format_prompt("interact", "Talk to %s" % str(ndef.get("name", "Guide")))
+	return SaveManager.format_prompt("interact", "Talk")
 
 
 func interact(_player: Node) -> void:

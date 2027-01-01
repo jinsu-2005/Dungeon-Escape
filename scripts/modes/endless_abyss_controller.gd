@@ -7,11 +7,11 @@ extends Node
 # and persistent local leaderboard recording.
 
 const AFFIX_LABELS: Dictionary = {
-	"molten_floor": "Molten Veins (Lava Hazards)",
-	"swift_foes": "Bloodlust Haste (+28% Enemy Speed)",
-	"arcane_surge": "Arcane Surge (+50% MP Regen, +25% Spell)",
-	"juggernaut_horde": "Ironclad Poise (+45% Enemy Poise)",
-	"treasure_surge": "Gilded Vaults (Bonus Chests & Gold)",
+	"molten_floor": "Lava Floor",
+	"swift_foes": "Fast Foes",
+	"arcane_surge": "Magic Boost",
+	"juggernaut_horde": "Tough Foes",
+	"treasure_surge": "Bonus Gold",
 }
 
 var floor_root: Node3D
@@ -388,11 +388,11 @@ func build_floor(floor_num: int) -> void:
 
 	player.global_position = Vector3(0.0, 0.25, 2.0)
 	player.velocity = Vector3.ZERO
-	GameManager.room_entered.emit(GameManager.current_room_id, "ENDLESS ABYSS — FLOOR %d%s" % [floor_num, " (BOSS)" if is_boss_floor else ""])
 	var aff_names: PackedStringArray = []
 	for a: String in GameManager.abyss_active_affixes:
 		aff_names.append(get_affix_label(a))
-	GameManager.toast_requested.emit("Floor %d Affixes: %s" % [floor_num, ", ".join(aff_names)], light_col)
+	var aff_suffix := (" • " + ", ".join(aff_names)) if not aff_names.is_empty() else ""
+	GameManager.room_entered.emit(GameManager.current_room_id, "FLOOR %d%s%s" % [floor_num, " (BOSS)" if is_boss_floor else "", aff_suffix])
 	GameManager.stats_changed.emit()
 	if not is_boss_floor:
 		AudioManager.play_music("explore", 1.2)
@@ -636,8 +636,8 @@ class AbyssDescentPortal extends Node3D:
 
 	func get_interact_prompt() -> String:
 		if portal_open:
-			return "[%s] Descend to Abyss Floor %d" % [SaveManager.get_action_glyph("interact"), next_floor]
-		return "[Sealed] Defeat all Floor Guardians to unseal the Rift"
+			return SaveManager.format_prompt("interact", "Floor %d" % next_floor)
+		return "Sealed"
 
 	func interact(_p: Node) -> void:
 		if not portal_open:

@@ -66,9 +66,7 @@ func can_interact() -> bool:
 
 
 func get_interact_prompt() -> String:
-	if bool(GameManager.unlocked_waystones.get(room_id, false)):
-		return SaveManager.format_prompt("interact", "Fast Travel (%s)" % waystone_title)
-	return SaveManager.format_prompt("interact", "Awaken Waystone (%s)" % waystone_title)
+	return SaveManager.format_prompt("interact", "Travel")
 
 
 func interact(_player: Node) -> void:

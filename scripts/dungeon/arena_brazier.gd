@@ -58,10 +58,10 @@ func can_interact() -> bool:
 
 func get_interact_prompt() -> String:
 	if completed:
-		return "Trial Complete!"
+		return "Done"
 	if arena_running:
-		return "Wave %d / 3..." % active_wave
-	return SaveManager.format_prompt("interact", "Start Arena Trial (3 Waves)")
+		return "Wave %d/3" % active_wave
+	return SaveManager.format_prompt("interact", "Fight")
 
 
 func interact(_player: Node) -> void:

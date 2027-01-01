@@ -68,7 +68,7 @@ func can_interact() -> bool:
 
 
 func get_interact_prompt() -> String:
-	return SaveManager.format_prompt("interact", "%s — Heal & Upgrade" % shrine_name)
+	return SaveManager.format_prompt("interact", "Shrine")
 
 
 func interact(_player: Node) -> void:

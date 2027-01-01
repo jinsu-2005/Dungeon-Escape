@@ -58,8 +58,7 @@ func can_interact() -> bool:
 func get_interact_prompt() -> String:
 	if pulled:
 		return ""
-	var clean := prompt_text.replace("[E] ", "").strip_edges()
-	return SaveManager.format_prompt("interact", clean)
+	return SaveManager.format_prompt("interact", "Pull")
 
 
 func interact(_player: Node) -> void:
