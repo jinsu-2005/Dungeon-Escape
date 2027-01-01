@@ -52,7 +52,9 @@ func _ready() -> void:
 	_title_box = UITheme.make_gradient_header("DUNGEON MAP", Color(0.14, 0.17, 0.28, 0.96), Color(0.09, 0.11, 0.18, 0.96), UITheme.COL_GOLD)
 	_title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(_title_box)
-	_title_lbl = _title_box.find_child("*", true, false) as Label
+	var t_labels := _title_box.find_children("*", "Label", true, false)
+	if not t_labels.is_empty():
+		_title_lbl = t_labels[0] as Label
 
 	_close_btn = Button.new()
 	_close_btn.name = "CloseMapBtn"

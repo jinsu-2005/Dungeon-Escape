@@ -64,7 +64,7 @@ func _ready() -> void:
 	player.name = "Player"
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(player)
-	player.global_position = Vector3(0.0, 0.25, 8.5)
+	player.global_position = Vector3(0.0, 0.25, 5.0)
 
 	screen_fx = ScreenFXOverlay.new()
 	screen_fx.name = "ScreenFXOverlay"

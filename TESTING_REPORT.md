@@ -1,6 +1,24 @@
-# Dungeon Escape — Testing & Quality Assurance Report (v4.0.0)
+# Dungeon Escape — Testing & Quality Assurance Report (v4.1.0)
 
-## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests (v4.0.0)
+## 1. Automated Static, Compile, Audio, Unit & 7-Act E2E Tests (v4.1.0)
+
+| Check | Command / Tool | Status | Result |
+|---|---|---|---|
+| Static Scene/Resource Integrity | `check_godot_project.py "d:\dungeon game"` | **VERIFIED PASS** | Exit 0, `0 errors, 0 warnings in 483 files checked` |
+| GDScript Full Compilation | `check_scripts_compile.gd` (with autoloads) | **VERIFIED PASS** | Exit 0, `scripts checked: 81, broken: 0` |
+| Audio Bus Verification | `check_audio_buses.gd` | **VERIFIED PASS** | Exit 0, `0 unknown bus references` (`Master, Music, SFX, Ambience, UI`) |
+| v4.1 Unit & Integration Suite | `tests/test_suite.tscn` | **VERIFIED PASS** | Exit 0, **`201 passed, 0 failed`**, `0` script errors (verifies 0 Lore Books, hidden Campaign `GoalCard`, exact 7-button Android combat cluster, `Easy/Hard/Hell` scaling, Eldrin 10% Gear Shop discount, Shrine Teleport Map mode, Boss Rush 0 HP retry fix, hidden Boss Rush Minimap, dedicated `BOSS RUSH CHAMPION!` screen w/ `Jinsu J` credit, plus all core dungeon/combat/save checks) |
+| 7-Act Desktop E2E Playthrough | `tests/test_desktop_e2e.tscn` | **VERIFIED PASS** | Exit 0, **`45 passed, 0 failed`**, `0` script errors (verifies Final Boss Door Cheese Exploit 100% blocked outside sealed `door_11_12`, 0 Lore Books, all 5 Sub-Bosses unsealing Final Gate, Obsidian Warden → Escape Portal → Dawn Ending crediting `Jinsu J`, Save v5 reload, and New Game+ 1) |
+| Live Vulkan Forward+ GPU Visual QA | `tools/visual_qa.tscn` (`qa_v41_01..08.png`) | **VERIFIED PASS** | 8 live RTX 3050 renders inspected (Main Menu `EASY/HARD/HELL`, Clean Windows HUD, Multi-Tone Legendary & Rare Armors/Swords with Eldrin 10% OFF, `SHRINE TELEPORT MAP` with pulsing real Waystones & distinct Mint Guide dots, Live Android Boss Rush with colorful Forge Golem & 7-button frosted glass controls, `BOSS RUSH CHAMPION!` + Campaign `Jinsu J` Victory cards). **Measured Performance:** `DrawCalls=403`, `StaticRAM=198.6 MB`, `LiveEnemies=2` at spawn. |
+
+### Visual QA Defects Caught & Fixed During v4.1.0 Inspection
+1. **Gradient Header Label Lookup (`full_map_overlay.gd`, `menus_overlay.gd`):** `find_child("*", true, false) as Label` matched the gradient `TextureRect` first; switched to `find_children("*", "Label", true, false)` so `SHRINE TELEPORT MAP` and `BOSS RUSH CHAMPION!` titles render accurately.
+2. **Spawn Frame-0 Camera Holder Distance (`player_controller.gd`, `boss_rush_controller.gd`):** Initialized `CameraShakeHolder.position.z = 6.4` (instead of `0.0`), increased `SpringArm3D` helmet hide threshold to `hit_len < 1.95`, and moved Boss Rush player spawn to `z = 5.0` — verified crisp unobstructed Boss Rush arena view in `qa_v41_05_boss_rush_android.png`.
+3. **Indoor Metallic Armor Brightness (`equipment_system.gd`):** Tuned metallic (`0.40–0.46`) and roughness (`0.30–0.34`) so Rare Cobalt, Epic Amethyst, and Legendary Royal Gold Armors shine vividly under dungeon lighting without darkening.
+
+---
+
+## Previous Release Verification (v4.0.0)
 
 | Check | Command / Tool | Status | Result |
 |---|---|---|---|

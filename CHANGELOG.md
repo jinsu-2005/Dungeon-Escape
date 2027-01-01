@@ -1,5 +1,36 @@
 # Dungeon Escape — Changelog
 
+## [4.1.0] — Pro Android Controls, Multi-Tone 3D Art, Combat Exploit Fixes, Shrine Teleport Map, Difficulty Modes & Jinsu J Endings
+### Critical Bug Hunts & Combat Overhaul
+- **Blocked All Attacks & Boss Wake-Up Through Locked Doors (`PlayerController`, `CombatProjectile`, `EnemyBase`, All 6 Bosses):**
+  - Added wall/door line-of-sight checks (`collision_mask = 1`) to melee strikes, AoE skills (`Spin`, `Aegis`), `Dash Strike`, `Fireball` explosions, and all 6 Bosses' wake-up logic — eliminating the Final Boss door cheese exploit permanently.
+- **Fixed Android Tap-Anywhere Attack Bug (`PlayerController`, `TouchControls`):**
+  - Isolated Android Attack onto a dedicated `attack_pressed` signal and ignored emulated mouse-from-touch clicks on touch devices so dragging the 360° camera anywhere on screen never swings the sword.
+- **Fixed Camera Clipping Inside Hero Helmet (`PlayerController`, `BossRushController`):**
+  - Initialized camera spring holder at full trailing distance (`6.4m`), tuned 360° damped finger-drag look (`-46°..+10°`), raised corner pitch lift, auto-hid `knight_model` if `SpringArm3D` compresses under `1.95m`, and moved Boss Rush spawn forward to `z = 5.0`.
+- **Fixed Boss Hit-Flash White/Peach Cutout & Boss Rush 0 HP Retry (`HealthComponent`, `BossRushController`, `EndlessAbyssController`):**
+  - Replaced race-prone `material_override` hit-flashes with token-guarded translucent `material_overlay` flashes that preserve boss textures cleanly.
+  - Restored full player HP/Stamina/Mana/cooldowns cleanly on every Boss Rush and Endless Abyss launch/retry.
+- **Supercharged All 4 Hero Abilities (`PlayerController`):**
+  - All 4 skills now scale off equipped Sword damage (`Common → Legendary`): **Cyclone Spin** (move freely while spinning, 2× hits, `4.6m` radius), **Meteor Fireball** (auto-aim + `4.0m` AoE explosion + Burn), **Aegis Frost-Nova** (35% Max HP shield + Poison/Burn cure + `5.5m` Frost stun), and **Phantom Dash Strike** (auto-target guaranteed Crit blink + 35% cooldown refund on kill).
+
+### Pro 7-Button Android HUD, Shrine Map Teleport & World Cleanup
+- **Sleek 7-Button Semi-Transparent Android Controls (`TouchControls`):**
+  - Cut 13 cluttered circles down to **7 frosted-glass ARPG controls** (Large `106px` Attack, Medium `74px` Jump, 4 curved `64px` Abilities, `60px` Quick Heal + count badge) and a sleek translucent Joystick.
+- **HUD & World Declutter (`GameHUD`, `DungeonWorld`, `MenusOverlay`, `DoorGate`):**
+  - Removed the noisy right-side yellow `Goal:` box in Campaign, shrank overflowing HP-bar keys into a compact `xN Keys • MODE` counter, hid the empty circular Minimap in Boss Rush & Endless Abyss, prevented Boss Banner overlap, deduplicated toasts, removed all **20 leftover Lore Book pedestals**, and tightened Gear & Shop spacing so 20:9 phones never clip bottom Potion buttons.
+  - **Eldrin the Merchant:** Opens Gear & Shop directly with an active **10% Eldrin Discount** (`ELDRIN 10% OFF!`).
+- **Shrine-Based Map Teleportation (`FullMapOverlay`, `MenusOverlay`, `GameSession`):**
+  - Replaced the long Shrine fast-travel button list with ONE `Teleport on Map` button opening `SHRINE TELEPORT MAP` with glowing rings on the **7 real Waystone Shrines**; gave the 4 NPC rest camps distinct Mint Guide icons so zero broken cyan diamonds exist.
+
+### Multi-Tone 3D Graphics, Difficulty Modes & Playful Endings
+- **Multi-Tone PBR Armors, Swords & All 6 Bosses (`EquipmentSystem`, `PlayerController`, `EnemyBase`, All 6 Bosses):**
+  - Preserved KayKit textures & painted details across 4 layered Knight Armors (Iron+Crimson, Cobalt+Navy, Obsidian-Amethyst+Violet, Paladin Gold+Crimson), 4 textured Sword+Shield tiers, and part-by-part colorful palettes for all 6 Bosses.
+- **Difficulty Modes (`Easy` / `Hard` / `Hell`) (`GameManager`, `SaveManager`, `MainMenu`, `EnemyBase`):**
+  - Added a Main Menu 3-pill Difficulty selector applying across **Campaign, Boss Rush & Endless Abyss**, saved in settings & Save v5 (`HELL CONQUEROR` victory badge on Hell!).
+- **Ultra-Short Quests & Joyful Endings Crediting `Jinsu J` (`QuestSystem`, `MenusOverlay`, `EndingSequence`, `MainMenu`):**
+  - Shortened all 8 quests & 4 NPC greetings to crisp 3–6 word lines, built a dedicated **`BOSS RUSH CHAMPION!`** Victory screen (removing Campaign `New Game+` mix-up), refreshed Campaign epilogue copy to be upbeat & playful, and featured **`Game Developer: Jinsu J`** on Victory screens and Credits.
+
 ## [4.0.0] — Icon-Driven Gamified Overhaul, Simplified Gear/Quests, True Boss Progression & Engine Performance Update
 ### Simplified & Gamified Gameplay
 - **4 Simple Swords & 4 Simple Armors (`WeaponData`, `EquipmentSystem`, `GameManager`, `PlayerController`):**

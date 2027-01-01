@@ -34,16 +34,13 @@ func _run_e2e() -> void:
 	var world := session.world
 	var player := world.player
 
-	# 1. Act I: Entrance Chest, Vex, Waystone, Lore Tome I, Armory Gold Chest (Rare Sword + Bronze Key)
+	# 1. Act I: Entrance Chest & Vex (0 Lore Books!), Armory Gold Chest (Rare Sword + Bronze Key)
 	var c01 := _find_of_type(world.room_nodes["room_01_entrance"], TreasureChest) as TreasureChest
 	var vex := _find_of_type(world.room_nodes["room_01_entrance"], QuestNPC) as QuestNPC
 	var tome1 := _find_of_type(world.room_nodes["room_01_entrance"], LoreTomePedestal) as LoreTomePedestal
-	check(c01 != null and vex != null and tome1 != null, "Act I Chest, Vex, and Lore Tome I present")
+	check(c01 != null and vex != null and tome1 == null, "Act I Chest & Vex present and Lore Books cleanly removed")
 	if c01:
 		c01.interact(player)
-	if tome1:
-		tome1.interact(player)
-	check(GameManager.quests.discovered_lore.has("tome_01_oath"), "Discovered Lore Tome I")
 
 	world._activate_room("room_04_armory")
 	var armory_chest := _find_of_type(world.room_nodes["room_04_armory"], TreasureChest) as TreasureChest
@@ -73,6 +70,8 @@ func _run_e2e() -> void:
 	var necro := _find_of_type(world.room_nodes["room_13_ossuary_vault"], CryptNecrolord) as CryptNecrolord
 	check(necro != null, "Lazy spawning materialized Crypt Necrolord on entering Ossuary")
 	if necro:
+		player.global_position = necro.global_position + Vector3(0.0, 0.0, 2.5)
+		await get_tree().physics_frame
 		necro.take_damage(999.0, Vector3.ZERO, 50.0, true)
 		await get_tree().physics_frame
 	check(GameManager.necrolord_defeated_flag and GameManager.get_sub_bosses_defeated_count() == 1, "Sub-Boss 1/5 Crypt Necrolord defeated")
@@ -111,6 +110,8 @@ func _run_e2e() -> void:
 	var lich := _find_of_type(world.room_nodes["room_26_throne_of_permafrost"], FrostLichSovereign) as FrostLichSovereign
 	check(lich != null, "Lazy spawning materialized Frost Lich on entering Throne of Permafrost")
 	if lich:
+		player.global_position = lich.global_position + Vector3(0.0, 0.0, 2.5)
+		await get_tree().physics_frame
 		lich.take_damage(9999.0, Vector3.ZERO, 100.0, true)
 		await get_tree().physics_frame
 	check(GameManager.frost_lich_defeated_flag and GameManager.get_sub_bosses_defeated_count() == 2, "Sub-Boss 2/5 Frost Lich defeated")
@@ -122,6 +123,8 @@ func _run_e2e() -> void:
 	var golem := _find_of_type(world.room_nodes["room_36_core_crucible"], InfernalForgeGolem) as InfernalForgeGolem
 	check(golem != null, "Lazy spawning materialized Forge Golem")
 	if golem:
+		player.global_position = golem.global_position + Vector3(0.0, 0.0, 2.5)
+		await get_tree().physics_frame
 		golem.take_damage(9999.0, Vector3.ZERO, 100.0, true)
 		await get_tree().physics_frame
 	check(GameManager.forge_golem_defeated_flag and GameManager.get_sub_bosses_defeated_count() == 3, "Sub-Boss 3/5 Forge Golem defeated")
@@ -133,10 +136,22 @@ func _run_e2e() -> void:
 	var matriarch := _find_of_type(world.room_nodes["room_44_matriarch_bog"], BlightedMatriarch) as BlightedMatriarch
 	check(matriarch != null, "Lazy spawning materialized Blighted Matriarch")
 	if matriarch:
+		player.global_position = matriarch.global_position + Vector3(0.0, 0.0, 2.5)
+		await get_tree().physics_frame
 		matriarch.take_damage(9999.0, Vector3.ZERO, 100.0, true)
 		await get_tree().physics_frame
 	check(GameManager.matriarch_defeated_flag and GameManager.get_sub_bosses_defeated_count() == 4, "Sub-Boss 4/5 Blighted Matriarch defeated")
 	check(not final_door.is_open, "Final Boss Gate still sealed at 4/5 Sub-Bosses")
+
+	# Verify Final Boss Door Cheese Exploit is 100% BLOCKED!
+	world._activate_room("room_11_threshold")
+	var warden_check := _find_of_type(world.room_nodes["room_12_boss_arena"], ObsidianWarden) as ObsidianWarden
+	if warden_check:
+		var hp_before := warden_check.health.current_hp
+		player.global_position = Vector3(6.0, 0.25, -58.5) # Right outside sealed door_11_12!
+		await get_tree().physics_frame
+		warden_check.take_damage(500.0, Vector3.ZERO, 50.0, true)
+		check(is_equal_approx(warden_check.health.current_hp, hp_before), "Sealed Final Boss Gate blocks hitting Obsidian Warden through the door!")
 
 	# 7. Act VII: Star Citadel — Legendary Sword & Armor Chests + Sub-Boss #5 Astral Seraph unseals Final Gate!
 	world._activate_room("room_49_star_reliquary")
@@ -155,6 +170,8 @@ func _run_e2e() -> void:
 	var seraph := _find_of_type(world.room_nodes["room_52_astral_sanctum"], AstralSeraph) as AstralSeraph
 	check(seraph != null, "Lazy spawning materialized Astral Seraph")
 	if seraph:
+		player.global_position = seraph.global_position + Vector3(0.0, 0.0, 2.5)
+		await get_tree().physics_frame
 		seraph.take_damage(9999.0, Vector3.ZERO, 100.0, true)
 		await get_tree().physics_frame
 	check(GameManager.astral_seraph_defeated_flag and GameManager.are_all_sub_bosses_defeated(), "Sub-Boss 5/5 Astral Seraph defeated")
@@ -179,12 +196,15 @@ func _run_e2e() -> void:
 	var portal := _find_of_type(world.room_nodes["room_12_boss_arena"], EscapePortal) as EscapePortal
 	check(boss != null and portal != null and not portal.portal_active, "Obsidian Warden materialized & Escape Portal sealed prior to Warden defeat")
 	if boss and portal:
+		player.global_position = boss.global_position + Vector3(0.0, 0.0, 3.0)
+		await get_tree().physics_frame
 		boss.take_damage(9999.0, Vector3.ZERO, 100.0, true)
 		await get_tree().physics_frame
 		check(GameManager.boss_defeated_flag and portal.portal_active, "Obsidian Warden fell & Escape Portal unsealed")
 		portal.interact(player)
 		check(session.ending_seq.is_active(), "Cinematic Dawn EndingSequence started!")
-		session.ending_seq.show_epilogue_card_immediately(2)
+		session.ending_seq.show_epilogue_card_immediately(1)
+		check(session.ending_seq._card_body.text.contains("Jinsu J"), "Campaign Ending credits Game Developer: Jinsu J")
 		session.ending_seq._on_keep_exploring()
 		check(not session.ending_seq.is_active() and player.controls_enabled, "Keep Exploring restores free-roam cleanly")
 

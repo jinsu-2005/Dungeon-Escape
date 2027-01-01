@@ -306,12 +306,38 @@ func _test_live_world_culling_lazy_enemies_chests_and_gate() -> void:
 	GameManager.notify_sub_boss_defeated()
 	assert_true(final_door.is_open and not final_door.locked_by_mechanism, "Final Boss Gate automatically unseals at 5 / 5 Sub-Bosses!")
 
-	# 4. Verify HUD Quest Icon Button, Icon-only TouchControls & Gear/Quests Modals
+	# 4. Verify v4.1 Clean HUD, 0 Lore Books, 7-Button Android Controls, Shrine Teleport Map & Eldrin Shop
+	var lore_books := world.find_children("*", "LoreTomePedestal", true, false)
+	assert_eq(lore_books.size(), 0, "All 20 leftover Lore Book pedestals removed")
 	assert_true(session.hud.root_ctrl.find_child("DesktopQuestBtn", true, false) != null, "Desktop HUD has Quest Scroll Icon button")
+	var goal_card := session.hud.root_ctrl.find_child("GoalCard", true, false) as Control
+	assert_true(goal_card != null and not goal_card.visible, "Noisy yellow GoalCard hidden in Campaign HUD")
 	assert_true(session.hud.touch_controls.find_child("QuestBtn", true, false) != null, "Android TouchControls has Quest Icon button")
-	session.menus.open_inventory()
-	assert_true(session.menus.active_modal == session.menus.inventory_panel, "Gamified 3D Gear & Shop screen opens cleanly")
+	var tc_cluster := session.hud.touch_controls.find_child("ActionCluster", true, false)
+	assert_eq(tc_cluster.get_child_count(), 7, "Android combat cluster has exactly 7 clean ARPG buttons (Attack, Jump, 4 Skills, Heal)")
+
+	# Verify Difficulty Modes (Easy / Hard / Hell)
+	GameManager.set_difficulty_mode("easy")
+	assert_true(GameManager.get_difficulty_enemy_hp_mult() < 0.8 and GameManager.get_difficulty_gold_mult() > 1.1, "Easy mode lowers enemy HP & boosts Gold")
+	GameManager.set_difficulty_mode("hell")
+	assert_true(GameManager.get_difficulty_enemy_hp_mult() > 1.5 and GameManager.get_difficulty_enemy_speed_mult() > 1.1, "Hell mode boosts enemy HP, damage & speed")
+	GameManager.set_difficulty_mode("hard")
+
+	# Verify Eldrin opens Gear & Shop with 10% Discount
+	session.menus.open_merchant()
+	assert_true(session.menus.active_modal == session.menus.inventory_panel and GameManager.eldrin_discount_active, "Eldrin opens Gear & Shop with 10% discount")
+	assert_eq(GameManager.get_shop_price(150), 135, "Eldrin 10% discount reduces 150 G -> 135 G")
 	session.menus.close_all()
+	assert_true(not GameManager.eldrin_discount_active, "Closing shop clears Eldrin discount")
+
+	# Verify Shrine Teleport Map Mode
+	session.menus.open_shrine()
+	assert_true(session.menus.shrine_panel.find_child("ShrineTeleportBtn", true, false) != null, "Shrine panel has single Teleport on Map button")
+	session.menus.close_all()
+	session.full_map.open_map(true)
+	assert_true(session.full_map.is_open() and session.full_map.teleport_mode, "FullMapOverlay opens in Shrine Teleport Mode")
+	session.full_map.close_map()
+
 	session.menus.open_quests()
 	assert_true(session.menus.active_modal == session.menus.quests_panel, "Quest Claim overlay opens cleanly")
 	session.menus.close_all()
@@ -329,19 +355,31 @@ func _test_endless_abyss_and_boss_rush() -> void:
 	for _i in 15:
 		await get_tree().physics_frame
 	assert_eq(GameManager.game_mode, "endless_abyss", "GameMode switched to endless_abyss")
+	assert_true(not EndlessAbyssController.get_affix_label("treasure_surge").contains("Rune"), "Endless Abyss affix copy cleaned (no stale Runes)")
 	abyss.build_floor(4)
 	await get_tree().physics_frame
 	assert_eq(AudioManager.get_reverb_preset(), "mire", "Endless Abyss Floor 4 uses Mire biome")
 	abyss.queue_free()
 	await get_tree().process_frame
 
+	# Simulate retrying Boss Rush right after dying (player_hp == 0 -> must restore full HP!)
 	GameManager.reset_new_game(6666, "boss_rush")
+	GameManager.player_hp = 0.0
 	var rush_ps := load("res://scenes/boss_rush.tscn") as PackedScene
 	var rush := rush_ps.instantiate() as BossRushController
 	add_child(rush)
 	for _i in 15:
 		await get_tree().physics_frame
 	assert_eq(BossRushController.TOTAL_ROUNDS, 6, "Boss Rush has 6 Boss Rounds")
+	assert_true(GameManager.player_hp >= GameManager.get_max_hp() - 0.1, "Boss Rush retry restores full player HP (no 0 HP bug)")
 	assert_true(rush.current_boss is CryptNecrolord, "Round 1 spawns Crypt Necrolord")
+	var mm := rush.hud.root_ctrl.find_child("MinimapPanel", true, false) as Control
+	assert_true(mm != null and not mm.visible, "Empty circular Minimap hidden in Boss Rush")
+	rush.menus.open_victory()
+	var ng_btn := rush.menus.victory_panel.find_child("NGPlusBtn", true, false) as Control
+	var dev_lbl := rush.menus.victory_panel.find_child("DevCreditLabel", true, false) as Label
+	assert_true(ng_btn != null and not ng_btn.visible, "Boss Rush Victory hides Campaign New Game+ button")
+	assert_true(dev_lbl != null and dev_lbl.text.contains("Jinsu J"), "Boss Rush Victory displays Game Developer: Jinsu J")
+	rush.menus.close_all()
 	rush.queue_free()
 	await get_tree().process_frame

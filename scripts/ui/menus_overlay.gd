@@ -212,7 +212,7 @@ func open_victory() -> void:
 	var mins := int(GameManager.elapsed_time) / 60
 	var secs := int(GameManager.elapsed_time) % 60
 	var diff_lbl := GameManager.get_difficulty_label().to_upper()
-	var hell_tag := "  •  HELL CONQUEROR!" if GameManager.difficulty_mode == "hell" else ""
+	var hell_line := "\n★ HELL CONQUEROR ★" if GameManager.difficulty_mode == "hell" else ""
 	if GameManager.game_mode == "boss_rush":
 		var best := SaveManager.load_boss_rush_best()
 		var clear_t := float(best.get("last_time", best.get("best_time", 0.0)))
@@ -220,7 +220,7 @@ func open_victory() -> void:
 		if _victory_title_lbl:
 			_victory_title_lbl.text = "BOSS RUSH CHAMPION!"
 		if _victory_desc_lbl:
-			_victory_desc_lbl.text = "Woohoo! All 6 bosses smashed in %.1fs!\nYou're an absolute dungeon legend!%s" % [clear_t, ("\n" + hell_tag.strip_edges()) if not hell_tag.is_empty() else ""]
+			_victory_desc_lbl.text = "Woohoo! All 6 bosses smashed in %.1fs!\nYou're an absolute dungeon legend!%s" % [clear_t, hell_line]
 		_victory_stats_label.text = (
 			"Medal Earned: ★ %s MEDAL ★   •   Difficulty: %s\n"
 			+ "Clear Time: %.1fs   •   Best Time: %.1fs\n"
@@ -240,7 +240,7 @@ func open_victory() -> void:
 		if _victory_title_lbl:
 			_victory_title_lbl.text = "DUNGEON ESCAPED!"
 		if _victory_desc_lbl:
-			_victory_desc_lbl.text = "Woohoo! You beat the dungeon and escaped into the sun!%s" % hell_tag
+			_victory_desc_lbl.text = "Woohoo! You beat the dungeon and escaped into the sun!%s" % hell_line
 		_victory_stats_label.text = (
 			"Time: %02d:%02d   •   Difficulty: %s\n"
 			+ "Bosses Beaten: %d / 6   •   Rooms Found: %d / %d\n"
@@ -1596,7 +1596,9 @@ func _build_victory_panel(parent: Control) -> PanelContainer:
 	p.add_child(vb)
 	var hdr := _make_title("DUNGEON ESCAPED!", UITheme.COL_GOLD)
 	vb.add_child(hdr)
-	_victory_title_lbl = hdr.find_child("*", true, false) as Label
+	var v_labels := hdr.find_children("*", "Label", true, false)
+	if not v_labels.is_empty():
+		_victory_title_lbl = v_labels[0] as Label
 
 	_victory_desc_lbl = Label.new()
 	_victory_desc_lbl.text = "Woohoo! You beat the dungeon!"

@@ -250,7 +250,7 @@ func _build_rig() -> void:
 
 	var cam_holder := Node3D.new()
 	cam_holder.name = "CameraShakeHolder"
-	cam_holder.position = Vector3(0.32, 0.12, 0.0)
+	cam_holder.position = Vector3(0.32, 0.12, 6.4)
 	spring_arm.add_child(cam_holder)
 
 	camera = Camera3D.new()
@@ -595,16 +595,15 @@ func _update_dynamic_camera(delta: float) -> void:
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, target_len, minf(1.0, 4.0 * delta))
 	var target_fov := 72.0 if in_boss else 68.0
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, 4.0 * delta))
-	# Prevent camera from jamming inside the Knight's helmet in tight wall corners!
+	# Prevent camera from jamming inside the Knight's chibi helmet in tight wall corners!
 	var hit_len := spring_arm.get_hit_length()
-	if controls_enabled and hit_len < 2.3:
-		_cam_pitch = lerpf(_cam_pitch, deg_to_rad(-32.0), minf(1.0, 5.0 * delta))
+	if controls_enabled and hit_len < 2.6:
+		_cam_pitch = lerpf(_cam_pitch, deg_to_rad(-34.0), minf(1.0, 6.0 * delta))
 		_apply_camera_rotation()
-	if knight_model != null and camera_pivot != null:
-		var cam_dist := camera.global_position.distance_to(camera_pivot.global_position)
-		if cam_dist < 1.25:
+	if knight_model != null:
+		if hit_len < 1.95:
 			knight_model.visible = false
-		elif cam_dist > 1.40:
+		elif hit_len > 2.15:
 			knight_model.visible = true
 
 

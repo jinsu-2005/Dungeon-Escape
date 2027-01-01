@@ -507,11 +507,12 @@ func _tick_stagger(delta: float) -> void:
 func take_damage(amount: float, knockback: Vector3, poise_dmg: float, is_heavy: bool = false) -> void:
 	if ai_state == AIState.DEAD:
 		return
-	# Prevent hitting dormant bosses/enemies from behind closed doors or solid walls!
-	var player := get_tree().get_first_node_in_group("player") as Node3D
-	if player != null and is_instance_valid(player):
-		if not _has_los_to(player.global_position + Vector3(0.0, 1.0, 0.0)):
-			return
+	# Prevent cheesing dormant bosses/enemies through locked doors or solid walls!
+	if not ai_active or ai_state == AIState.IDLE:
+		var player := get_tree().get_first_node_in_group("player") as Node3D
+		if player != null and is_instance_valid(player):
+			if not _has_los_to(player.global_position + Vector3(0.0, 1.0, 0.0)):
+				return
 	# Wake up immediately so enemies NEVER die frozen when struck in an open doorway
 	ai_active = true
 	if ai_state == AIState.IDLE or ai_state == AIState.PATROL:
