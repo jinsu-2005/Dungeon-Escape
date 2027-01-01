@@ -34,7 +34,9 @@ signal fast_travel_requested(room_id: String)
 signal screen_fx_pulse(kind: String, intensity: float)
 signal full_map_requested
 signal sub_boss_seals_updated(count: int, total: int)
+signal difficulty_changed(mode: String)
 
+const DIFFICULTY_MODES: Array[String] = ["easy", "hard", "hell"]
 const WEAPON_ORDER: Array[String] = ["common_sword", "rare_sword", "epic_sword", "legendary_sword"]
 const POTION_ORDER: Array[String] = ["health_potion", "power_potion", "shield_potion"]
 const SUB_BOSS_TOTAL := 5
@@ -77,6 +79,8 @@ var familiar_stance: String = "ember" # "ember", "rime", "aegis"
 var unlocked_waystones: Dictionary = {} # room_id -> true
 
 var game_mode: String = "campaign" # "campaign", "endless_abyss", "boss_rush"
+var difficulty_mode: String = "hard" # "easy", "hard", "hell"
+var eldrin_discount_active: bool = false
 var ng_plus_tier: int = 0
 var abyss_current_floor: int = 1
 var abyss_active_affixes: Array[String] = []
@@ -508,7 +512,80 @@ func _emit_all_state_signals() -> void:
 	xp_changed.emit(skill_trees.player_level, skill_trees.player_xp, skill_trees.get_xp_for_next_level(), skill_trees.skill_points)
 
 
-# ================= NG+ & MODE DIFFICULTY SCALING =================
+# ================= DIFFICULTY, NG+ & MODE SCALING =================
+
+func set_difficulty_mode(mode: String) -> void:
+	var norm := mode.to_lower()
+	if not DIFFICULTY_MODES.has(norm):
+		norm = "hard"
+	if difficulty_mode != norm:
+		difficulty_mode = norm
+		SaveManager.difficulty_mode = norm
+		SaveManager.save_settings()
+		difficulty_changed.emit(norm)
+
+
+func get_difficulty_label(mode: String = "") -> String:
+	var m := difficulty_mode if mode.is_empty() else mode.to_lower()
+	match m:
+		"easy":
+			return "Easy"
+		"hell":
+			return "Hell"
+		_:
+			return "Hard"
+
+
+func get_difficulty_color(mode: String = "") -> Color:
+	var m := difficulty_mode if mode.is_empty() else mode.to_lower()
+	match m:
+		"easy":
+			return Color(0.36, 0.94, 0.56)
+		"hell":
+			return Color(1.0, 0.28, 0.24)
+		_:
+			return Color(1.0, 0.78, 0.26)
+
+
+func get_difficulty_enemy_hp_mult() -> float:
+	match difficulty_mode:
+		"easy":
+			return 0.70
+		"hell":
+			return 1.65
+		_:
+			return 1.0
+
+
+func get_difficulty_enemy_damage_mult() -> float:
+	match difficulty_mode:
+		"easy":
+			return 0.65
+		"hell":
+			return 1.55
+		_:
+			return 1.0
+
+
+func get_difficulty_enemy_speed_mult() -> float:
+	return 1.15 if difficulty_mode == "hell" else 1.0
+
+
+func get_difficulty_gold_mult() -> float:
+	match difficulty_mode:
+		"easy":
+			return 1.25
+		"hell":
+			return 1.50
+		_:
+			return 1.0
+
+
+func get_shop_price(base_price: int) -> int:
+	if eldrin_discount_active:
+		return maxi(1, roundi(float(base_price) * 0.90))
+	return base_price
+
 
 func get_ng_plus_hp_mult() -> float:
 	var m := 1.0 + float(ng_plus_tier) * 0.45
@@ -1179,7 +1256,7 @@ func purchase_armor(armor_id: String) -> bool:
 	if not EquipmentSystem.ARMOR_DB.has(nid) or equipment.owned_armor.has(nid):
 		return false
 	var adef: Dictionary = EquipmentSystem.ARMOR_DB[nid]
-	var price: int = int(adef.get("price", 180))
+	var price: int = get_shop_price(int(adef.get("price", 180)))
 	if gold < price:
 		return false
 	gold -= price
@@ -1190,7 +1267,7 @@ func purchase_armor(armor_id: String) -> bool:
 	inventory_changed.emit()
 	stats_changed.emit()
 	AudioManager.play_sfx("shrine_upgrade", 0.06)
-	toast_requested.emit("Bought & Equipped %s!" % str(adef.get("display_name", nid)), equipment.get_rarity_color(str(adef.get("rarity", "common"))))
+	toast_requested.emit("Equipped %s!" % str(adef.get("display_name", nid)), equipment.get_rarity_color(str(adef.get("rarity", "common"))))
 	request_autosave(true)
 	return true
 
@@ -1200,16 +1277,17 @@ func purchase_weapon(weapon_id: String) -> bool:
 	if not weapons_db.has(wid) or unlocked_weapons.has(wid):
 		return false
 	var w: WeaponData = weapons_db[wid]
-	if gold < w.price:
+	var price: int = get_shop_price(w.price)
+	if gold < price:
 		return false
-	gold -= w.price
+	gold -= price
 	unlocked_weapons.append(wid)
 	equipped_weapon_id = wid
 	AudioManager.play_sfx("shrine_upgrade", 0.06)
 	weapon_changed.emit(equipped_weapon_id)
 	inventory_changed.emit()
 	stats_changed.emit()
-	toast_requested.emit("Bought & Equipped %s!" % w.display_name, equipment.get_rarity_color(w.rarity))
+	toast_requested.emit("Equipped %s!" % w.display_name, equipment.get_rarity_color(w.rarity))
 	request_autosave(true)
 	return true
 
@@ -1462,7 +1540,8 @@ func request_shake(trauma: float) -> void:
 
 func capture_save_data() -> Dictionary:
 	return {
-		"version": 4,
+		"version": 5,
+		"difficulty_mode": difficulty_mode,
 		"gold": gold,
 		"keys": keys.duplicate(true),
 		"consumables": consumables.duplicate(true),
@@ -1508,6 +1587,8 @@ func capture_save_data() -> Dictionary:
 func apply_save_data(data: Dictionary) -> void:
 	_restore_hitstop()
 	game_mode = "campaign"
+	var saved_diff := str(data.get("difficulty_mode", SaveManager.difficulty_mode)).to_lower()
+	difficulty_mode = saved_diff if DIFFICULTY_MODES.has(saved_diff) else "hard"
 	gold = int(data.get("gold", 25))
 	keys = (data.get("keys", {}) as Dictionary).duplicate(true)
 	var saved_cons: Dictionary = data.get("consumables", {})

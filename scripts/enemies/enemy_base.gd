@@ -121,12 +121,18 @@ func _resolve_species_metadata() -> void:
 
 
 func _apply_difficulty_scaling() -> void:
-	var hp_mult := GameManager.get_ng_plus_hp_mult()
-	var dmg_mult := GameManager.get_ng_plus_damage_mult()
-	if hp_mult > 1.001:
-		max_hp *= hp_mult
-	if dmg_mult > 1.001:
-		attack_damage *= dmg_mult
+	var hp_mult := GameManager.get_ng_plus_hp_mult() * GameManager.get_difficulty_enemy_hp_mult()
+	var dmg_mult := GameManager.get_ng_plus_damage_mult() * GameManager.get_difficulty_enemy_damage_mult()
+	var spd_mult := GameManager.get_difficulty_enemy_speed_mult()
+	if absf(hp_mult - 1.0) > 0.001:
+		max_hp = maxf(10.0, max_hp * hp_mult)
+	if absf(dmg_mult - 1.0) > 0.001:
+		attack_damage = maxf(4.0, attack_damage * dmg_mult)
+	if absf(spd_mult - 1.0) > 0.001:
+		move_speed *= spd_mult
+		chase_speed *= spd_mult
+		windup_time = maxf(0.28, windup_time / spd_mult)
+		recovery_time = maxf(0.35, recovery_time / spd_mult)
 	if GameManager.game_mode == "endless_abyss":
 		if GameManager.abyss_active_affixes.has("swift_foes"):
 			move_speed *= 1.28
@@ -501,7 +507,12 @@ func _tick_stagger(delta: float) -> void:
 func take_damage(amount: float, knockback: Vector3, poise_dmg: float, is_heavy: bool = false) -> void:
 	if ai_state == AIState.DEAD:
 		return
-	# Wake up immediately so enemies NEVER die frozen when struck from a doorway or projectile
+	# Prevent hitting dormant bosses/enemies from behind closed doors or solid walls!
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and is_instance_valid(player):
+		if not _has_los_to(player.global_position + Vector3(0.0, 1.0, 0.0)):
+			return
+	# Wake up immediately so enemies NEVER die frozen when struck in an open doorway
 	ai_active = true
 	if ai_state == AIState.IDLE or ai_state == AIState.PATROL:
 		ai_state = AIState.CHASE
@@ -609,7 +620,7 @@ func _apply_dissolve_death() -> void:
 
 
 func _drop_loot() -> void:
-	var reward_mult := GameManager.get_ng_plus_reward_mult()
+	var reward_mult := GameManager.get_ng_plus_reward_mult() * GameManager.get_difficulty_gold_mult()
 	var gold_amt := roundi(float(randi_range(gold_min, gold_max)) * reward_mult)
 	if gold_amt > 0:
 		var pickup := PickupItem.create_pickup("gold", gold_amt)

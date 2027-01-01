@@ -226,6 +226,10 @@ func _detonate(pos: Vector3) -> void:
 		AudioManager.play_sfx("boss_slam", 0.16, -5.0)
 		GameManager.request_shake(0.32 if is_player_owned else 0.25)
 
+		var space := get_world_3d().direct_space_state
+		var blast_origin := pos - direction * 0.35
+		blast_origin.y = maxf(0.85, blast_origin.y)
+
 		if is_player_owned:
 			for n in get_tree().get_nodes_in_group("enemies"):
 				if not is_instance_valid(n) or not (n is Node3D):
@@ -234,6 +238,11 @@ func _detonate(pos: Vector3) -> void:
 					continue
 				var enemy := n as Node3D
 				if enemy.global_position.distance_to(pos) <= aoe_radius + float(enemy.get_meta("hit_radius", 0.65)):
+					# Never blast enemies or bosses through locked doors or dungeon walls!
+					var rq := PhysicsRayQueryParameters3D.create(blast_origin, enemy.global_position + Vector3(0.0, 1.0, 0.0))
+					rq.collision_mask = 1
+					if not space.intersect_ray(rq).is_empty():
+						continue
 					var kb := (enemy.global_position - pos).normalized() * knockback
 					if enemy.has_method("take_damage"):
 						var is_crit := randf() < GameManager.get_crit_chance(enemy)
@@ -243,12 +252,19 @@ func _detonate(pos: Vector3) -> void:
 						GameManager.apply_player_on_hit_effects(enemy, dealt, true, is_crit, false, true)
 			for b in get_tree().get_nodes_in_group("breakables"):
 				if is_instance_valid(b) and (b as Node3D).global_position.distance_to(pos) <= aoe_radius:
+					var bq := PhysicsRayQueryParameters3D.create(blast_origin, (b as Node3D).global_position + Vector3(0.0, 0.6, 0.0))
+					bq.collision_mask = 1
+					if not space.intersect_ray(bq).is_empty():
+						continue
 					if b.has_method("take_damage"):
 						b.take_damage(damage, Vector3.ZERO, poise_damage, true)
 		else:
 			var player := get_tree().get_first_node_in_group("player") as PlayerController
 			if player and player.state != PlayerController.State.DEAD and player.global_position.distance_to(pos) <= aoe_radius:
-				player.take_damage(damage, pos, knockback, shooter)
-				_apply_status_to_target(player)
+				var pq := PhysicsRayQueryParameters3D.create(blast_origin, player.global_position + Vector3(0.0, 1.0, 0.0))
+				pq.collision_mask = 1
+				if space.intersect_ray(pq).is_empty():
+					player.take_damage(damage, pos, knockback, shooter)
+					_apply_status_to_target(player)
 
 	queue_free()

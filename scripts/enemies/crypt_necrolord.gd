@@ -79,7 +79,7 @@ func _tick_idle(delta: float, player: PlayerController) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
 	_play_anim("Idle_Combat")
-	if global_position.distance_to(player.global_position) < 14.0:
+	if global_position.distance_to(player.global_position) < 14.0 and _has_los_to(player.global_position + Vector3(0.0, 1.0, 0.0)):
 		activate_miniboss()
 
 

@@ -75,20 +75,27 @@ func heal(amount: float) -> float:
 static func flash_meshes(root_node: Node, flash_color: Color = Color(1.0, 0.35, 0.25), duration: float = 0.14) -> void:
 	if root_node == null or not root_node.is_inside_tree():
 		return
-	var intensity := 0.35 if SaveManager.reduce_flash else 0.85
+	var alpha := 0.22 if SaveManager.reduce_flash else 0.44
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = flash_color.lerp(Color.WHITE, 0.35 * intensity)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.no_depth_test = false
+	mat.albedo_color = Color(flash_color.r, flash_color.g, flash_color.b, alpha)
+	var token := int(root_node.get_meta("_flash_token", 0)) + 1
+	root_node.set_meta("_flash_token", token)
 	var meshes: Array[MeshInstance3D] = []
-	var prev_overrides: Array[Material] = []
 	for child in root_node.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
 		if mi and mi.visible:
 			meshes.append(mi)
-			prev_overrides.append(mi.material_override)
-			mi.material_override = mat
+			mi.material_overlay = mat
 	root_node.get_tree().create_timer(duration, false, false, true).timeout.connect(func() -> void:
-		for i in meshes.size():
-			if is_instance_valid(meshes[i]):
-				meshes[i].material_override = prev_overrides[i]
+		if not is_instance_valid(root_node):
+			return
+		if int(root_node.get_meta("_flash_token", 0)) != token:
+			return
+		for mi: MeshInstance3D in meshes:
+			if is_instance_valid(mi):
+				mi.material_overlay = null
 	)

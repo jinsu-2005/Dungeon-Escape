@@ -25,6 +25,7 @@ var screen_shake_strength: float = 0.85
 var reduce_flash: bool = false
 var graphics_quality: int = 2 # Desktop: 0=Low, 1=Medium, 2=High (default), 3=Ultra | Android: 0=Battery Saver, 1=Balanced, 2=High
 var fps_limit: int = 60 # Desktop: 60, 120, or 0 (Unlimited). Android auto-caps 45/60.
+var difficulty_mode: String = "hard" # "easy", "hard", "hell"
 var touch_controls_mode: String = "auto" # Kept for settings backward-compatibility
 var platform_preview_override: String = "" # "", "desktop", or "android" (QA / preview switch)
 var glyph_mode: String = "auto" # "auto", "keyboard", "xbox", "playstation"
@@ -399,6 +400,7 @@ func save_settings() -> Error:
 	cfg.set_value("graphics", "quality", graphics_quality)
 	cfg.set_value("graphics", "fps_limit", fps_limit)
 	cfg.set_value("graphics", "show_profiler_overlay", show_profiler_overlay)
+	cfg.set_value("gameplay", "difficulty_mode", difficulty_mode)
 	var err := cfg.save(SETTINGS_PATH)
 	apply_settings()
 	return err
@@ -428,6 +430,10 @@ func load_settings() -> void:
 		graphics_quality = clampi(int(cfg.get_value("graphics", "quality", graphics_quality)), 0, 2 if is_android_platform() else 3)
 		fps_limit = int(cfg.get_value("graphics", "fps_limit", 60))
 		show_profiler_overlay = false if is_android_platform() else bool(cfg.get_value("graphics", "show_profiler_overlay", show_profiler_overlay))
+		difficulty_mode = str(cfg.get_value("gameplay", "difficulty_mode", "hard")).to_lower()
+		if not GameManager.DIFFICULTY_MODES.has(difficulty_mode):
+			difficulty_mode = "hard"
+		GameManager.difficulty_mode = difficulty_mode
 	else:
 		if is_android_platform():
 			graphics_quality = 1

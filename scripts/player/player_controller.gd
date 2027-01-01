@@ -101,6 +101,7 @@ var _skill_index: int = -1
 var _skill_timer: float = 0.0
 var _skill_duration: float = 0.5
 var _skill_triggered: bool = false
+var _skill_second_hit: bool = false
 var _dash_dir: Vector3 = Vector3.FORWARD
 
 # Blizzard Tempest Capstone state
@@ -431,6 +432,16 @@ func add_touch_look_delta(delta_px: Vector2) -> void:
 	_touch_look_idle_timer = 0.0
 
 
+func trigger_touch_attack() -> void:
+	if not controls_enabled or state == State.DEAD:
+		return
+	if state == State.ATTACK_LIGHT or state == State.ATTACK_HEAVY:
+		if _attack_timer > _attack_duration * 0.40:
+			_queued_attack = "light"
+	elif state == State.LOCOMOTION:
+		try_attack(false)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not controls_enabled or state == State.DEAD:
 		return
@@ -541,27 +552,27 @@ func _process(delta: float) -> void:
 	if not controls_enabled or state == State.DEAD:
 		_touch_look_pending = Vector2.ZERO
 		return
-	# Smooth damped Android touch camera drag + gentle auto-follow behind the hero
+	# Smooth damped 360-degree Android touch camera drag + gentle auto-follow behind the hero
 	if _touch_look_pending.length_squared() > 0.0001:
-		var step_frac := clampf(16.0 * delta, 0.15, 1.0)
+		var step_frac := clampf(18.0 * delta, 0.22, 1.0)
 		var consume := _touch_look_pending * step_frac
 		_touch_look_pending -= consume
-		var sens := SaveManager.mouse_sensitivity * 0.011
+		var sens := 0.0068 + SaveManager.mouse_sensitivity * 0.015
 		_cam_yaw -= consume.x * sens
-		_cam_pitch = clampf(_cam_pitch - consume.y * sens, deg_to_rad(-52.0), deg_to_rad(12.0))
+		_cam_pitch = clampf(_cam_pitch - consume.y * sens * 0.82, deg_to_rad(-46.0), deg_to_rad(10.0))
 		_apply_camera_rotation()
 	else:
 		_touch_look_idle_timer += delta
-		if SaveManager.is_touch_enabled() and _locked_target == null and _touch_look_idle_timer > 0.75 and _touch_move.length() > 0.28 and absf(_touch_move.x) > 0.22:
+		if SaveManager.is_touch_enabled() and _locked_target == null and _touch_look_idle_timer > 0.85 and _touch_move.length() > 0.30 and absf(_touch_move.x) > 0.25:
 			# Gentle camera auto-follow like Genshin/Zelda when turning with the left stick
-			var turn_rate := clampf(_touch_move.x, -1.0, 1.0) * 1.15 * delta
+			var turn_rate := clampf(_touch_move.x, -1.0, 1.0) * 1.05 * delta
 			_cam_yaw -= turn_rate
 			_apply_camera_rotation()
 	var rx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
 	if absf(rx) > 0.18 or absf(ry) > 0.18:
 		_cam_yaw -= rx * 2.3 * delta
-		_cam_pitch = clampf(_cam_pitch - ry * 1.8 * delta, deg_to_rad(-54.0), deg_to_rad(14.0))
+		_cam_pitch = clampf(_cam_pitch - ry * 1.8 * delta, deg_to_rad(-46.0), deg_to_rad(10.0))
 		_apply_camera_rotation()
 
 
@@ -577,10 +588,17 @@ func _update_dynamic_camera(delta: float) -> void:
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, target_len, minf(1.0, 4.0 * delta))
 	var target_fov := 72.0 if in_boss else 68.0
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, 4.0 * delta))
-	# Prevent camera from jamming inside the Knight's helmet in tight wall corners
-	if controls_enabled and spring_arm.get_hit_length() < 2.4:
-		_cam_pitch = lerpf(_cam_pitch, deg_to_rad(-34.0), minf(1.0, 3.8 * delta))
+	# Prevent camera from jamming inside the Knight's helmet in tight wall corners!
+	var hit_len := spring_arm.get_hit_length()
+	if controls_enabled and hit_len < 2.3:
+		_cam_pitch = lerpf(_cam_pitch, deg_to_rad(-32.0), minf(1.0, 5.0 * delta))
 		_apply_camera_rotation()
+	if knight_model != null and camera_pivot != null:
+		var cam_dist := camera.global_position.distance_to(camera_pivot.global_position)
+		if cam_dist < 1.25:
+			knight_model.visible = false
+		elif cam_dist > 1.40:
+			knight_model.visible = true
 
 
 func _physics_process(delta: float) -> void:
@@ -734,12 +752,14 @@ func _tick_locomotion(delta: float) -> void:
 		if Input.is_action_just_pressed("dodge") and is_on_floor():
 			if try_dodge(move_dir):
 				return
-		if Input.is_action_just_pressed("attack_heavy"):
-			if try_attack(true):
-				return
-		elif Input.is_action_just_pressed("attack_light"):
-			if try_attack(false):
-				return
+		# On Android, ignore emulated mouse-from-touch clicks so touching screen to rotate camera NEVER attacks!
+		if not SaveManager.is_touch_enabled():
+			if Input.is_action_just_pressed("attack_heavy"):
+				if try_attack(true):
+					return
+			elif Input.is_action_just_pressed("attack_light"):
+				if try_attack(false):
+					return
 
 	if _jump_buffer > 0.0 and _coyote_timer > 0.0 and not _is_blocking:
 		velocity.y = JUMP_VELOCITY
@@ -850,11 +870,13 @@ func try_cast_skill(idx: int) -> bool:
 	_skill_index = idx
 	_skill_timer = 0.0
 	_skill_triggered = false
+	_skill_second_hit = false
 	_hit_targets.clear()
 
 	var fwd := Vector3(sin(model_pivot.rotation.y), 0.0, cos(model_pivot.rotation.y))
-	if _locked_target != null and is_instance_valid(_locked_target):
-		var d := _locked_target.global_position - global_position
+	var smart_target := _locked_target if (_locked_target != null and is_instance_valid(_locked_target)) else _find_nearest_visible_enemy(16.0 if idx == 1 else 10.5)
+	if smart_target != null:
+		var d := smart_target.global_position - global_position
 		d.y = 0.0
 		if d.length() > 0.1:
 			fwd = d.normalized()
@@ -863,86 +885,93 @@ func try_cast_skill(idx: int) -> bool:
 
 	GameManager.register_style_action("skill_%d" % idx, 16.0, 9.0, false)
 	match idx:
-		0: # Whirlwind Cleave (+ Vanguard Earthshatter Capstone)
+		0: # Cyclone Spin (Full Movement Control + Double Hit Tornado!)
 			_skill_duration = 0.56
 			_play_anim("2H_Melee_Attack_Spin", true)
-			AudioManager.play_sfx("swing_heavy", 0.06, 2.0)
-		1: # Arcane Fireball (+ Pyromancer Meteor Surge Capstone)
-			_skill_duration = 0.42
+			AudioManager.play_sfx("swing_heavy", 0.06, 2.5)
+		1: # Meteor Fireball (Auto-Aim + Massive 4.0m AoE Blast!)
+			_skill_duration = 0.38
 			_play_anim("Spellcast_Shoot", true)
-			AudioManager.play_sfx("portal_activate", 0.12, -2.0)
-		2: # Aegis Shockwave + Absorb Shield (+ Blizzard Tempest Capstone)
-			_skill_duration = 0.52
+			AudioManager.play_sfx("portal_activate", 0.12, -1.0)
+		2: # Aegis Frost-Nova (35% Max HP Shield + Poison/Burn Cure + 5.5m Frost Stun!)
+			_skill_duration = 0.46
 			_play_anim("Spellcast_Raise", true)
-			AudioManager.play_sfx("shrine_upgrade", 0.06, 2.0)
-			if GameManager.skill_trees.has_capstone("fro_blizzard_tempest"):
-				_tempest_remaining = 4.5
-		3: # Shadow Dash Strike (+ Phantom Step & Blizzard Tempest Capstone)
-			_skill_duration = 0.34
-			_invuln_timer = 0.40
+			AudioManager.play_sfx("shrine_upgrade", 0.06, 2.5)
+		3: # Phantom Dash Strike (Auto-Target Critical Blink + 35% CD Refund on Kill!)
+			_skill_duration = 0.32
+			_invuln_timer = 0.45
 			_play_anim("Dodge_Forward", true)
-			AudioManager.play_sfx("swing_heavy", 0.14, 1.0)
+			AudioManager.play_sfx("swing_heavy", 0.14, 2.0)
 			_grant_phantom_step_if_unlocked()
-			if GameManager.skill_trees.has_capstone("fro_blizzard_tempest"):
-				_tempest_remaining = 4.5
 	return true
 
 
 func _tick_skill(delta: float) -> void:
 	_skill_timer += delta
-	var spell_mult := GameManager.get_spell_power_multiplier() * GameManager.get_damage_multiplier()
+	var sword_base := GameManager.get_equipped_weapon().light_damage
+	var power_mult := GameManager.get_damage_multiplier() * (0.55 + 0.45 * GameManager.get_spell_power_multiplier())
 
 	match _skill_index:
-		0: # Whirlwind Cleave
-			model_pivot.rotation.y += delta * 15.0
+		0: # Cyclone Spin — Move freely while spinning & hit TWICE for huge AoE burst!
+			var move_dir := _get_move_input_world()
+			velocity.x = move_toward(velocity.x, move_dir.x * WALK_SPEED * 0.92, 22.0 * delta)
+			velocity.z = move_toward(velocity.z, move_dir.z * WALK_SPEED * 0.92, 22.0 * delta)
+			model_pivot.rotation.y += delta * 18.0
 			slash_vfx.visible = true
-			if not _skill_triggered and _skill_timer >= 0.18:
+			if not _skill_triggered and _skill_timer >= 0.14:
 				_skill_triggered = true
-				var earthshatter := GameManager.skill_trees.has_capstone("van_earthshatter")
-				var rad := 5.0 if earthshatter else 3.6
-				var dmg := (59.5 if earthshatter else 44.0) * spell_mult
-				var col := Color(1.0, 0.45, 0.12) if earthshatter else Color(1.0, 0.78, 0.25)
-				VFXManager.spawn_skill_burst(global_position, col, rad)
-				if earthshatter:
-					VFXManager.spawn_scorch_decal(global_position, 2.8, 12.0)
-				GameManager.request_shake(0.55 if earthshatter else 0.38)
-				_aoe_damage_enemies(global_position, rad, dmg, 95.0 if earthshatter else 60.0, 10.0, earthshatter, "burn" if earthshatter else "")
-		1: # Arcane Fireball (+ Meteor Surge 3-Orb Fan Capstone)
-			velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
-			velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
-			if not _skill_triggered and _skill_timer >= 0.16:
-				_skill_triggered = true
-				var base_dir := _get_aim_direction()
-				var origin := global_position + Vector3(0.0, 1.25, 0.0) + base_dir * 0.85
-				var meteor_surge := GameManager.skill_trees.has_capstone("pyr_meteor_surge")
-				var angles: Array[float] = [-14.0, 0.0, 14.0] if meteor_surge else [0.0]
-				var orb_dmg := (42.0 if meteor_surge else 52.0) * spell_mult
-				for ang: float in angles:
-					var d := base_dir.rotated(Vector3.UP, deg_to_rad(ang))
-					var proj := CombatProjectile.spawn_projectile(
-						get_parent(), origin, d, true, 18.5, orb_dmg,
-						Color(1.0, 0.42, 0.12), 2.8, _locked_target, false, true, self
-					)
-					proj.configure_elemental("burn", 0.90, 15.0, 0)
-		2: # Aegis Shockwave + Shield
+				var dmg1 := sword_base * 1.25 * power_mult
+				VFXManager.spawn_skill_burst(global_position, Color(1.0, 0.78, 0.22), 4.6)
+				GameManager.request_shake(0.35)
+				_aoe_damage_enemies(global_position, 4.6, dmg1, 65.0, 6.0, false)
+			if not _skill_second_hit and _skill_timer >= 0.36:
+				_skill_second_hit = true
+				var dmg2 := sword_base * 1.35 * power_mult
+				VFXManager.spawn_shockwave_ring(global_position, 4.8, Color(1.0, 0.56, 0.14), 0.38)
+				AudioManager.play_sfx("swing_heavy", 0.10, 2.0)
+				GameManager.request_shake(0.45)
+				_aoe_damage_enemies(global_position, 4.8, dmg2, 105.0, 10.5, true, "burn")
+		1: # Meteor Fireball — Auto-aiming blazing meteor with giant 4.0m AoE explosion!
 			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
-			if not _skill_triggered and _skill_timer >= 0.20:
+			if not _skill_triggered and _skill_timer >= 0.14:
 				_skill_triggered = true
-				var shield_val := 40.0 + GameManager.skill_trees.get_aegis_extra_shield()
+				var target := _locked_target if (_locked_target != null and is_instance_valid(_locked_target)) else _find_nearest_visible_enemy(18.0)
+				var base_dir := _get_aim_direction()
+				if target != null:
+					base_dir = ((target.global_position + Vector3(0.0, 1.0, 0.0)) - (global_position + Vector3(0.0, 1.25, 0.0))).normalized()
+					model_pivot.rotation.y = atan2(base_dir.x, base_dir.z)
+				var origin := global_position + Vector3(0.0, 1.25, 0.0) + base_dir * 0.85
+				var orb_dmg := sword_base * 2.85 * power_mult
+				var proj := CombatProjectile.spawn_projectile(
+					get_parent(), origin, base_dir, true, 22.0, orb_dmg,
+					Color(1.0, 0.40, 0.10), 4.0, target, false, true, self
+				)
+				proj.poise_damage = 85.0
+				proj.knockback = 10.0
+				proj.configure_elemental("burn", 1.0, 18.0, 0)
+				GameManager.request_shake(0.32)
+		2: # Aegis Frost-Nova — Scaling 35% Max HP Shield + Poison/Burn Cure + 5.5m Frost Shockwave!
+			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
+			if not _skill_triggered and _skill_timer >= 0.16:
+				_skill_triggered = true
+				var shield_val := maxf(55.0, GameManager.get_max_hp() * 0.35) + GameManager.skill_trees.get_aegis_extra_shield()
 				GameManager.absorb_shield = maxf(GameManager.absorb_shield, shield_val)
+				if status != null:
+					status.cleanse_negative()
 				GameManager.stats_changed.emit()
-				VFXManager.spawn_skill_burst(global_position, Color(0.32, 0.90, 1.0), 4.4)
-				VFXManager.spawn_scorch_decal(global_position, 2.2, 10.0)
+				VFXManager.spawn_skill_burst(global_position, Color(0.32, 0.92, 1.0), 5.5)
+				VFXManager.spawn_shockwave_ring(global_position, 5.5, Color(0.45, 0.96, 1.0), 0.42)
 				VFXManager.spawn_damage_number(global_position + Vector3(0, 0.4, 0), "+%d SHIELD" % roundi(shield_val), Color(0.38, 0.92, 1.0), true)
-				GameManager.request_shake(0.45)
-				_aoe_damage_enemies(global_position, 4.4, 28.0 * spell_mult, 120.0, 8.0, true)
-		3: # Shadow Dash Strike
-			velocity.x = _dash_dir.x * 20.0
-			velocity.z = _dash_dir.z * 20.0
-			if not _skill_triggered and _skill_timer >= 0.08:
+				GameManager.request_shake(0.48)
+				_aoe_damage_enemies(global_position, 5.5, sword_base * 2.10 * power_mult, 130.0, 10.0, true, "frostbite")
+		3: # Phantom Dash Strike — Auto-Target Critical Blink + 35% Cooldown Refund on Kill!
+			velocity.x = _dash_dir.x * 24.0
+			velocity.z = _dash_dir.z * 24.0
+			if not _skill_triggered and _skill_timer >= 0.06:
 				_skill_triggered = true
-				VFXManager.spawn_lightning_trail(global_position, global_position + _dash_dir * 5.0, Color(0.78, 0.32, 1.0))
+				VFXManager.spawn_lightning_trail(global_position, global_position + _dash_dir * 6.5, Color(0.82, 0.34, 1.0))
 			for n in get_tree().get_nodes_in_group("enemies"):
 				if not is_instance_valid(n) or not (n is Node3D):
 					continue
@@ -952,14 +981,20 @@ func _tick_skill(delta: float) -> void:
 				if _hit_targets.has(tid):
 					continue
 				var enemy := n as Node3D
-				if global_position.distance_to(enemy.global_position) <= 2.3:
+				if global_position.distance_to(enemy.global_position) <= 2.65:
+					if not _has_clear_attack_line(enemy.global_position + Vector3(0.0, 1.0, 0.0)):
+						continue
 					_hit_targets[tid] = true
-					var dealt := 48.0 * spell_mult
+					var dealt := sword_base * 3.25 * power_mult
 					if enemy.has_method("take_damage"):
-						enemy.take_damage(dealt, _dash_dir * 8.0, 55.0, true)
-						GameManager.apply_player_on_hit_effects(enemy, dealt, true, false, false, true)
+						enemy.take_damage(dealt, _dash_dir * 10.5, 95.0, true)
+						GameManager.apply_player_on_hit_effects(enemy, dealt, true, true, false, true)
 						VFXManager.spawn_hit_sparks(enemy.global_position + Vector3(0, 1.0, 0), true)
-						GameManager.hit_stop(0.055, 0.06)
+						VFXManager.spawn_damage_number(enemy.global_position + Vector3(0, 0.75, 0), "CRIT!", Color(0.88, 0.50, 1.0), true)
+						GameManager.hit_stop(0.06, 0.06)
+						if enemy.has_method("is_alive") and not enemy.is_alive():
+							GameManager.skill_cooldowns[3] = maxf(0.5, GameManager.skill_cooldowns[3] * 0.65)
+							GameManager.skills_updated.emit()
 
 	if _skill_timer >= _skill_duration:
 		slash_vfx.visible = false
@@ -982,6 +1017,8 @@ func _aoe_damage_enemies(
 			continue
 		var enemy := n as Node3D
 		if enemy.global_position.distance_to(center) <= radius + float(enemy.get_meta("hit_radius", 0.65)):
+			if not _has_clear_attack_line(enemy.global_position + Vector3(0.0, 1.0, 0.0)):
+				continue
 			var kb := (enemy.global_position - center).normalized() * kb_force
 			if enemy.has_method("take_damage"):
 				enemy.take_damage(dmg, kb, poise_dmg, true)
@@ -994,6 +1031,8 @@ func _aoe_damage_enemies(
 				enemy.apply_stagger(1.5)
 	for b in get_tree().get_nodes_in_group("breakables"):
 		if is_instance_valid(b) and (b as Node3D).global_position.distance_to(center) <= radius:
+			if not _has_clear_attack_line((b as Node3D).global_position + Vector3(0.0, 0.6, 0.0)):
+				continue
 			if b.has_method("take_damage"):
 				b.take_damage(dmg, Vector3.ZERO, poise_dmg, true)
 
@@ -1165,11 +1204,12 @@ func _tick_attack(delta: float) -> void:
 				_aoe_damage_enemies(slam_pos, slam_rad, weapon.heavy_damage * 0.55 * GameManager.get_damage_multiplier(), 55.0, 7.5, has_earth, "burn")
 
 	if controls_enabled and _attack_timer > _attack_duration * 0.45:
-		if Input.is_action_just_pressed("attack_light"):
-			_queued_attack = "light"
-		elif Input.is_action_just_pressed("attack_heavy"):
-			_queued_attack = "heavy"
-		elif Input.is_action_just_pressed("dodge") and _attack_timer > _attack_hit_end:
+		if not SaveManager.is_touch_enabled():
+			if Input.is_action_just_pressed("attack_light"):
+				_queued_attack = "light"
+			elif Input.is_action_just_pressed("attack_heavy"):
+				_queued_attack = "heavy"
+		if Input.is_action_just_pressed("dodge") and _attack_timer > _attack_hit_end:
 			if try_dodge(_get_move_input_world()):
 				return
 
@@ -1251,6 +1291,10 @@ func _has_clear_attack_line(target_pos: Vector3) -> bool:
 
 
 func _find_nearest_enemy_node(max_range: float) -> Node3D:
+	return _find_nearest_visible_enemy(max_range)
+
+
+func _find_nearest_visible_enemy(max_range: float) -> Node3D:
 	var best: Node3D = null
 	var best_d := max_range
 	for n in get_tree().get_nodes_in_group("enemies"):
@@ -1258,10 +1302,11 @@ func _find_nearest_enemy_node(max_range: float) -> Node3D:
 			continue
 		if n.has_method("is_alive") and not n.is_alive():
 			continue
-		var d := global_position.distance_to((n as Node3D).global_position)
-		if d < best_d:
+		var enemy := n as Node3D
+		var d := global_position.distance_to(enemy.global_position)
+		if d < best_d and _has_clear_attack_line(enemy.global_position + Vector3(0.0, 1.0, 0.0)):
 			best_d = d
-			best = n as Node3D
+			best = enemy
 	return best
 
 
