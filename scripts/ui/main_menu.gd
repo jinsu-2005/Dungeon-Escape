@@ -220,7 +220,7 @@ func _build_ui() -> void:
 		exit_btn.pressed.connect(func() -> void: get_tree().quit())
 
 	var ver := Label.new()
-	ver.text = "v3.2.0  •  7 Acts  •  52 Rooms  •  6 Bosses"
+	ver.text = "v4.0.0  •  7 Acts  •  52 Rooms  •  6 Bosses"
 	ver.add_theme_font_size_override("font_size", 12)
 	ver.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
 	vb.add_child(ver)
