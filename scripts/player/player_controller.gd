@@ -109,6 +109,8 @@ var _tempest_pulse_accum: float = 0.0
 
 var _locked_target: Node3D = null
 var _touch_move: Vector2 = Vector2.ZERO
+var _touch_look_pending: Vector2 = Vector2.ZERO
+var _touch_look_idle_timer: float = 2.0
 var _nearby_interactables: Array[Node] = []
 var _active_interactable: Node = null
 var controls_enabled: bool = true
@@ -425,10 +427,8 @@ func set_touch_move_vector(vec: Vector2) -> void:
 func add_touch_look_delta(delta_px: Vector2) -> void:
 	if not controls_enabled or state == State.DEAD:
 		return
-	var sens := SaveManager.mouse_sensitivity * 0.012
-	_cam_yaw -= delta_px.x * sens
-	_cam_pitch = clampf(_cam_pitch - delta_px.y * sens, deg_to_rad(-54.0), deg_to_rad(14.0))
-	_apply_camera_rotation()
+	_touch_look_pending += delta_px
+	_touch_look_idle_timer = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -539,7 +539,24 @@ func _process(delta: float) -> void:
 	_update_lock_on(delta)
 	_update_dynamic_camera(delta)
 	if not controls_enabled or state == State.DEAD:
+		_touch_look_pending = Vector2.ZERO
 		return
+	# Smooth damped Android touch camera drag + gentle auto-follow behind the hero
+	if _touch_look_pending.length_squared() > 0.0001:
+		var step_frac := clampf(16.0 * delta, 0.15, 1.0)
+		var consume := _touch_look_pending * step_frac
+		_touch_look_pending -= consume
+		var sens := SaveManager.mouse_sensitivity * 0.011
+		_cam_yaw -= consume.x * sens
+		_cam_pitch = clampf(_cam_pitch - consume.y * sens, deg_to_rad(-52.0), deg_to_rad(12.0))
+		_apply_camera_rotation()
+	else:
+		_touch_look_idle_timer += delta
+		if SaveManager.is_touch_enabled() and _locked_target == null and _touch_look_idle_timer > 0.75 and _touch_move.length() > 0.28 and absf(_touch_move.x) > 0.22:
+			# Gentle camera auto-follow like Genshin/Zelda when turning with the left stick
+			var turn_rate := clampf(_touch_move.x, -1.0, 1.0) * 1.15 * delta
+			_cam_yaw -= turn_rate
+			_apply_camera_rotation()
 	var rx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
 	if absf(rx) > 0.18 or absf(ry) > 0.18:
@@ -731,12 +748,14 @@ func _tick_locomotion(delta: float) -> void:
 		_play_anim("Jump_Start", true)
 		AudioManager.play_sfx("dodge", 0.14, -4.0)
 
-	var is_sprinting := controls_enabled and Input.is_action_pressed("sprint") and move_dir.length() > 0.2 and not _is_blocking and GameManager.player_stamina > 4.0
+	var touch_auto_sprint := SaveManager.is_touch_enabled() and _touch_move.length() > 0.75 and not _is_blocking and GameManager.player_stamina > 4.0
+	var is_sprinting := controls_enabled and (Input.is_action_pressed("sprint") or touch_auto_sprint) and move_dir.length() > 0.2 and not _is_blocking and GameManager.player_stamina > 4.0
 	if is_sprinting:
-		_spend_stamina(16.0 * delta)
+		_spend_stamina((4.5 if touch_auto_sprint else 16.0) * delta)
 	var status_spd := status.get_move_speed_multiplier() if status != null else 1.0
 	var speed_mult := GameManager.get_move_speed_mult() * status_spd
-	var target_speed := (BLOCK_SPEED if _is_blocking else (SPRINT_SPEED if is_sprinting else WALK_SPEED)) * speed_mult
+	var sprint_spd := 7.6 if touch_auto_sprint else SPRINT_SPEED
+	var target_speed := (BLOCK_SPEED if _is_blocking else (sprint_spd if is_sprinting else WALK_SPEED)) * speed_mult
 	var horiz_vel := move_dir * target_speed
 
 	var traction := GameManager.equipment.get_ice_traction_mult() if (ice_surface_contacts > 0 and is_on_floor()) else 1.0
@@ -1017,12 +1036,13 @@ func try_attack(is_heavy: bool) -> bool:
 		ld.y = 0.0
 		if ld.length() > 0.1:
 			model_pivot.rotation.y = atan2(ld.x, ld.z)
-	elif move_dir.length() > 0.15:
-		model_pivot.rotation.y = atan2(move_dir.x, move_dir.z)
 	else:
-		var auto_dir := _find_soft_target_dir(weapon.reach + 3.2)
+		# Soft combat auto-face toward nearest enemy within reach+2.4m (huge feel boost on Android & PC!)
+		var auto_dir := _find_soft_target_dir(weapon.reach + 2.4)
 		if auto_dir.length() > 0.1:
 			model_pivot.rotation.y = atan2(auto_dir.x, auto_dir.z)
+		elif move_dir.length() > 0.15:
+			model_pivot.rotation.y = atan2(move_dir.x, move_dir.z)
 
 	_attack_duration = (weapon.heavy_duration if is_heavy else weapon.light_duration) * inv_rate
 	_attack_hit_start = (weapon.heavy_hit_start if is_heavy else weapon.hit_window_start) * inv_rate
@@ -1292,7 +1312,7 @@ func take_damage(raw_amount: float, source_pos: Vector3, knockback_force: float 
 			if attacker != null and is_instance_valid(attacker):
 				if attacker.has_method("apply_stagger"):
 					attacker.apply_stagger(1.35, true)
-				if GameManager.equipped_weapon_id == "frostmourne_blade":
+				if GameManager.equipped_weapon_id == "epic_sword":
 					var asc := attacker.get_node_or_null("StatusComponent") as StatusComponent
 					if asc != null:
 						asc.apply_status("frostbite", 16.0, -1.0, 1, true)

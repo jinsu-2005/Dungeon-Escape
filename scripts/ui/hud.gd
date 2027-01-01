@@ -4,10 +4,12 @@ extends CanvasLayer
 signal touch_pause_pressed
 signal touch_inventory_pressed
 signal map_requested
+signal quests_requested
 signal prompt_clicked
 signal guide_clicked
 
 const SIMPLE_SKILL_NAMES: Array[String] = ["Spin", "Fireball", "Shield", "Dash"]
+const SKILL_ICON_IDS: Array[String] = ["skill_spin", "skill_fireball", "skill_aegis", "skill_dash"]
 
 var root_ctrl: Control
 var touch_controls: TouchControls
@@ -19,8 +21,13 @@ var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
 var _gold_label: Label
 var _potion_label: Label
+var _keys_row: HBoxContainer
 var _keys_label: Label
 var _lock_label: Label
+
+var _desktop_quest_btn: Button
+var _desktop_quest_badge: PanelContainer
+var _desktop_quest_badge_lbl: Label
 
 var _skill_bar: HBoxContainer
 var _skill_panels: Array[PanelContainer] = []
@@ -68,13 +75,15 @@ func _ready() -> void:
 	touch_controls.pause_requested.connect(func() -> void: touch_pause_pressed.emit())
 	touch_controls.inventory_requested.connect(func() -> void: touch_inventory_pressed.emit())
 	touch_controls.map_requested.connect(func() -> void: map_requested.emit())
+	touch_controls.quests_requested.connect(func() -> void: quests_requested.emit())
 	root_ctrl.add_child(touch_controls)
 
 	GameManager.stats_changed.connect(_refresh_hud)
 	GameManager.inventory_changed.connect(_refresh_hud)
 	GameManager.weapon_changed.connect(func(_w: String) -> void: _refresh_hud())
 	GameManager.armor_changed.connect(_refresh_hud)
-	GameManager.quests_updated.connect(_refresh_goal)
+	GameManager.quests_updated.connect(_refresh_quest_badge)
+	GameManager.sub_boss_seals_updated.connect(func(_c: int, _t: int) -> void: _refresh_goal())
 	GameManager.skills_updated.connect(_refresh_skill_bar)
 	GameManager.room_entered.connect(_on_room_entered)
 	GameManager.interact_prompt_changed.connect(_on_prompt_changed)
@@ -119,23 +128,18 @@ func _build_vitals_panel() -> void:
 	vb.add_theme_constant_override("separation", 5)
 	_vitals_panel.add_child(vb)
 
-	# 1. Clean HP Row
+	# 1. Clean HP Row with Heart SVG Icon
 	var hp_row := HBoxContainer.new()
 	hp_row.add_theme_constant_override("separation", 6)
 	vb.add_child(hp_row)
-	var hp_t := Label.new()
-	hp_t.text = "HP"
-	hp_t.custom_minimum_size = Vector2(28, 0)
-	hp_t.add_theme_font_size_override("font_size", UITheme.fs(14))
-	hp_t.add_theme_color_override("font_color", UITheme.COL_CORAL)
-	hp_row.add_child(hp_t)
+	hp_row.add_child(IconRegistry.make_icon_rect("hud_heart", Vector2(22, 22)))
 	_hp_bar = ProgressBar.new()
 	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hp_bar.custom_minimum_size = Vector2(130, 20)
 	UITheme.style_progress_bar(_hp_bar, UITheme.COL_HP)
 	hp_row.add_child(_hp_bar)
 	_hp_label = Label.new()
-	_hp_label.custom_minimum_size = Vector2(72, 0)
+	_hp_label.custom_minimum_size = Vector2(74, 0)
 	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hp_label.add_theme_font_size_override("font_size", UITheme.fs(13))
 	hp_row.add_child(_hp_label)
@@ -155,27 +159,36 @@ func _build_vitals_panel() -> void:
 	UITheme.style_progress_bar(_mana_bar, Color(0.24, 0.58, 0.98))
 	energy_row.add_child(_mana_bar)
 
-	# 3. Gold & Potions Row
+	# 3. Gold & Potions Row with SVG Icons
 	var info_row := HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 10)
+	info_row.add_theme_constant_override("separation", 6)
 	vb.add_child(info_row)
+	info_row.add_child(IconRegistry.make_icon_rect("hud_coin", Vector2(20, 20)))
 	_gold_label = Label.new()
 	_gold_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
 	_gold_label.add_theme_font_size_override("font_size", UITheme.fs(14))
 	info_row.add_child(_gold_label)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_row.add_child(spacer)
+	info_row.add_child(IconRegistry.make_icon_rect("potion_health", Vector2(20, 20)))
 	_potion_label = Label.new()
-	_potion_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_potion_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_potion_label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.72))
+	_potion_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.76))
 	_potion_label.add_theme_font_size_override("font_size", UITheme.fs(14))
 	info_row.add_child(_potion_label)
 
-	# 4. Keys Row (ONLY shown when player actually holds a key!)
+	# 4. Keys Row with Key SVG Icon (ONLY shown when player actually holds a key!)
+	_keys_row = HBoxContainer.new()
+	_keys_row.add_theme_constant_override("separation", 6)
+	_keys_row.visible = false
+	vb.add_child(_keys_row)
+	_keys_row.add_child(IconRegistry.make_icon_rect("hud_key", Vector2(18, 18)))
 	_keys_label = Label.new()
 	_keys_label.add_theme_font_size_override("font_size", UITheme.fs(12))
 	_keys_label.add_theme_color_override("font_color", UITheme.COL_ARCANE)
-	_keys_label.visible = false
-	vb.add_child(_keys_label)
+	_keys_row.add_child(_keys_label)
 
 
 func _build_room_and_boss_header() -> void:
@@ -308,6 +321,67 @@ func _build_minimap_and_goal() -> void:
 	guide_btn.pressed.connect(func() -> void: guide_clicked.emit())
 	_goal_panel.add_child(guide_btn)
 
+	# Desktop Quest Scroll Icon Button with pulsing Gold Claim Badge (Android has it in TouchControls top bar!)
+	_desktop_quest_btn = Button.new()
+	_desktop_quest_btn.name = "DesktopQuestBtn"
+	_desktop_quest_btn.anchor_left = 1.0
+	_desktop_quest_btn.anchor_right = 1.0
+	_desktop_quest_btn.offset_left = -268.0
+	_desktop_quest_btn.offset_top = 14.0
+	_desktop_quest_btn.offset_right = -212.0
+	_desktop_quest_btn.offset_bottom = 70.0
+	_desktop_quest_btn.focus_mode = Control.FOCUS_NONE
+	_desktop_quest_btn.tooltip_text = "Quests [J]"
+	_desktop_quest_btn.add_theme_stylebox_override("normal", UITheme.make_box(UITheme.COL_BG_DARK, UITheme.COL_GOLD, 2, 12, 4))
+	_desktop_quest_btn.add_theme_stylebox_override("hover", UITheme.make_box(Color(0.16, 0.18, 0.28, 0.96), Color.WHITE, 2, 12, 4))
+	_desktop_quest_btn.pressed.connect(func() -> void: quests_requested.emit())
+	root_ctrl.add_child(_desktop_quest_btn)
+
+	var q_ic := IconRegistry.make_icon_rect("hud_quest", Vector2(28, 28))
+	q_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	q_ic.offset_left = -14.0
+	q_ic.offset_top = -18.0
+	q_ic.offset_right = 14.0
+	q_ic.offset_bottom = 10.0
+	_desktop_quest_btn.add_child(q_ic)
+
+	var q_key := Label.new()
+	q_key.text = "[J]"
+	q_key.anchor_left = 0.0
+	q_key.anchor_right = 1.0
+	q_key.anchor_top = 1.0
+	q_key.anchor_bottom = 1.0
+	q_key.offset_top = -18.0
+	q_key.offset_bottom = -2.0
+	q_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q_key.add_theme_font_size_override("font_size", 11)
+	q_key.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	q_key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desktop_quest_btn.add_child(q_key)
+
+	_desktop_quest_badge = PanelContainer.new()
+	_desktop_quest_badge.name = "DesktopQuestBadge"
+	_desktop_quest_badge.anchor_left = 1.0
+	_desktop_quest_badge.anchor_top = 0.0
+	_desktop_quest_badge.anchor_right = 1.0
+	_desktop_quest_badge.anchor_bottom = 0.0
+	_desktop_quest_badge.offset_left = -18.0
+	_desktop_quest_badge.offset_top = -6.0
+	_desktop_quest_badge.offset_right = 6.0
+	_desktop_quest_badge.offset_bottom = 18.0
+	_desktop_quest_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desktop_quest_badge.add_theme_stylebox_override("panel", UITheme.make_box(Color(1.0, 0.72, 0.12, 0.98), Color.WHITE, 2, 12, 1))
+	_desktop_quest_badge.visible = false
+	_desktop_quest_btn.add_child(_desktop_quest_badge)
+
+	_desktop_quest_badge_lbl = Label.new()
+	_desktop_quest_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_desktop_quest_badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_desktop_quest_badge_lbl.add_theme_font_size_override("font_size", 12)
+	_desktop_quest_badge_lbl.add_theme_color_override("font_color", Color(0.10, 0.06, 0.02))
+	_desktop_quest_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desktop_quest_badge.add_child(_desktop_quest_badge_lbl)
+
 
 func _build_skill_bar() -> void:
 	_skill_bar = HBoxContainer.new()
@@ -333,19 +407,25 @@ func _build_skill_bar() -> void:
 	]
 	for i in 4:
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(94, 52)
+		slot.custom_minimum_size = Vector2(96, 56)
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.08, 0.09, 0.14, 0.90), colors[i], 2, 8, 4))
+		slot.add_theme_stylebox_override("panel", UITheme.make_box(Color(0.08, 0.09, 0.14, 0.90), colors[i], 2, 10, 4))
 		_skill_bar.add_child(slot)
 		_skill_panels.append(slot)
 
+		var hb := HBoxContainer.new()
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_theme_constant_override("separation", 6)
+		slot.add_child(hb)
+		hb.add_child(IconRegistry.make_icon_rect(SKILL_ICON_IDS[i], Vector2(28, 28)))
+
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 1)
-		slot.add_child(vb)
+		vb.add_theme_constant_override("separation", 0)
+		hb.add_child(vb)
 
 		var lbl := Label.new()
-		lbl.text = "[%d] %s" % [i + 1, SIMPLE_SKILL_NAMES[i]]
+		lbl.text = "[%d]" % (i + 1)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", 13)
 		lbl.add_theme_color_override("font_color", colors[i].lightened(0.2))
@@ -420,10 +500,12 @@ func _refresh_platform_layout() -> void:
 	var is_and := SaveManager.is_android_platform()
 	if _skill_bar:
 		_skill_bar.visible = not is_and
+	if _desktop_quest_btn:
+		_desktop_quest_btn.visible = not is_and
 	if _controls_hint:
 		_controls_hint.visible = not is_and
 		if not is_and:
-			_controls_hint.text = "WASD Move  •  Click Attack  •  [%s] Use  •  [%s] Block  •  [%s] Roll  •  [%s] Heal  •  [M] Map  •  [I] Gear  •  [Esc] Pause" % [
+			_controls_hint.text = "WASD Move  •  Click Attack  •  [%s] Use  •  [%s] Block  •  [%s] Roll  •  [%s] Heal  •  [M] Map  •  [I] Gear  •  [J] Quests  •  [Esc] Pause" % [
 				SaveManager.get_action_glyph("interact"),
 				SaveManager.get_action_glyph("block"),
 				SaveManager.get_action_glyph("dodge"),
@@ -528,12 +610,12 @@ func _refresh_hud() -> void:
 	_mana_bar.max_value = GameManager.get_max_mana()
 	_mana_bar.value = GameManager.player_mana
 
-	_gold_label.text = "Gold: %d" % GameManager.gold
+	_gold_label.text = "%d" % GameManager.gold
 	var hp_pots := int(GameManager.consumables.get("health_potion", 0))
 	if is_and:
-		_potion_label.text = "Potions: %d" % hp_pots
+		_potion_label.text = "x%d" % hp_pots
 	else:
-		_potion_label.text = "Potions: %d [%s]" % [hp_pots, SaveManager.get_action_glyph("use_potion")]
+		_potion_label.text = "x%d [%s]" % [hp_pots, SaveManager.get_action_glyph("use_potion")]
 
 	var held_keys: PackedStringArray = []
 	for pair in [
@@ -546,17 +628,26 @@ func _refresh_hud() -> void:
 		if GameManager.has_key(str(pair[0])):
 			held_keys.append(str(pair[1]))
 	if held_keys.is_empty():
-		_keys_label.visible = false
+		_keys_row.visible = false
 		_vitals_panel.offset_bottom = 114.0 if not is_and else 124.0
 	else:
-		_keys_label.visible = true
-		_keys_label.text = "Keys: " + ", ".join(held_keys)
+		_keys_row.visible = true
+		_keys_label.text = ", ".join(held_keys)
 		_vitals_panel.offset_bottom = 136.0 if not is_and else 148.0
 
+	_refresh_quest_badge()
 	_refresh_skill_bar()
 	_refresh_goal()
 	if _minimap:
 		_minimap.queue_redraw()
+
+
+func _refresh_quest_badge() -> void:
+	if _desktop_quest_badge != null and _desktop_quest_badge_lbl != null:
+		var cnt := GameManager.quests.get_claimable_count()
+		_desktop_quest_badge.visible = cnt > 0
+		_desktop_quest_badge_lbl.text = str(cnt)
+	_refresh_goal()
 
 
 func _on_lock_on_changed(target: Node3D) -> void:

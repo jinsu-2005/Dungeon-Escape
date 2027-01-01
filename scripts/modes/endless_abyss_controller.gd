@@ -80,6 +80,7 @@ func _ready() -> void:
 		hud.touch_controls.look_delta.connect(player.add_touch_look_delta)
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
+	hud.quests_requested.connect(menus.open_quests)
 	hud.prompt_clicked.connect(func() -> void:
 		if player:
 			player.trigger_interact()

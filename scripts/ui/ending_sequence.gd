@@ -314,14 +314,13 @@ func _show_slide(idx: int) -> void:
 			_card_stats.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			_card_stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			_card_stats.text = (
-				"Time: %02d:%02d   •   Hero Level: %d   •   Peak Style: %s\n"
+				"Time: %02d:%02d   •   Hero Level: %d\n"
 				+ "Bosses Beaten: %d / 6   •   Rooms Explored: %d / %d\n"
-				+ "Weapons Found: %d / 10   •   Feats Unlocked: %d / 20"
+				+ "Swords: %d / 4   •   Armors: %d / 4"
 			) % [
 				mins, secs, GameManager.skill_trees.player_level,
-				ComboStyleSystem.RANK_LABELS[GameManager.combo_style.peak_rank_index],
 				bosses, GameManager.discovered_rooms.size(), DungeonData.ROOMS.size(),
-				GameManager.unlocked_weapons.size(), GameManager.achievements.get_unlocked_count(),
+				GameManager.unlocked_weapons.size(), GameManager.equipment.owned_armor.size(),
 			]
 
 			_add_slide_btn("Keep Exploring", _on_keep_exploring, true)

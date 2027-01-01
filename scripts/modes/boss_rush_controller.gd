@@ -42,7 +42,7 @@ func _ready() -> void:
 	GameManager.current_room_id = "boss_rush_arena"
 	# Give challengers starting supplies & weapons if launching fresh into Boss Rush
 	if GameManager.unlocked_weapons.size() <= 1:
-		for wid: String in ["battleaxe", "greatsword", "ember_staff"]:
+		for wid: String in ["rare_sword", "epic_sword"]:
 			GameManager.unlock_weapon(wid)
 		GameManager.add_gold(160)
 
@@ -81,6 +81,7 @@ func _ready() -> void:
 		hud.touch_controls.look_delta.connect(player.add_touch_look_delta)
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
+	hud.quests_requested.connect(menus.open_quests)
 	hud.prompt_clicked.connect(func() -> void:
 		if player:
 			player.trigger_interact()

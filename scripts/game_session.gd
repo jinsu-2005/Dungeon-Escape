@@ -53,6 +53,14 @@ func _ready() -> void:
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
 	hud.map_requested.connect(_toggle_full_map)
+	hud.quests_requested.connect(func() -> void:
+		if full_map.is_open():
+			full_map.close_map()
+		if menus.active_modal == menus.quests_panel:
+			menus.close_all()
+		elif not menus.is_any_open():
+			menus.open_quests()
+	)
 	hud.guide_clicked.connect(_toggle_full_map)
 	hud.prompt_clicked.connect(func() -> void:
 		if world and world.player:
@@ -118,6 +126,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif InputMap.has_action("toggle_map") and event.is_action_pressed("toggle_map"):
 		_toggle_full_map()
+		get_viewport().set_input_as_handled()
+	elif InputMap.has_action("toggle_quests") and event.is_action_pressed("toggle_quests"):
+		if full_map.is_open():
+			full_map.close_map()
+		elif not menus.is_any_open():
+			menus.open_quests()
+		elif menus.active_modal == menus.quests_panel:
+			menus.close_all()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory") or (InputMap.has_action("character_tome") and event.is_action_pressed("character_tome")):
 		if full_map.is_open():
