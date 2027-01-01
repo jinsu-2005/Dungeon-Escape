@@ -5,7 +5,6 @@ var world: DungeonWorld
 var screen_fx: ScreenFXOverlay
 var hud: GameHUD
 var menus: MenusOverlay
-var tome: CharacterTomeUI
 var full_map: FullMapOverlay
 var ending_seq: EndingSequence
 var profiler: ProfilerOverlay
@@ -35,10 +34,6 @@ func _ready() -> void:
 	menus.name = "MenusOverlay"
 	add_child(menus)
 
-	tome = CharacterTomeUI.new()
-	tome.name = "CharacterTomeUI"
-	add_child(tome)
-
 	full_map = FullMapOverlay.new()
 	full_map.name = "FullMapOverlay"
 	add_child(full_map)
@@ -57,10 +52,8 @@ func _ready() -> void:
 		hud.touch_controls.look_delta.connect(world.player.add_touch_look_delta)
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
-	hud.touch_tome_pressed.connect(func() -> void: tome.open_tome(0))
 	hud.map_requested.connect(_toggle_full_map)
 	hud.guide_clicked.connect(_toggle_full_map)
-	hud.overdrive_clicked.connect(func() -> void: GameManager.try_trigger_overdrive())
 	hud.prompt_clicked.connect(func() -> void:
 		if world and world.player:
 			world.player.trigger_interact()
@@ -71,11 +64,7 @@ func _ready() -> void:
 	menus.return_to_menu_requested.connect(_on_return_menu)
 	menus.play_again_requested.connect(_on_play_again)
 	menus.ng_plus_requested.connect(_on_start_ng_plus)
-	menus.tome_requested.connect(func(tab: int) -> void:
-		menus.close_all()
-		tome.open_tome(tab)
-	)
-	tome.closed.connect(_on_resume)
+	menus.map_requested.connect(_toggle_full_map)
 	full_map.closed.connect(_on_resume)
 
 	ending_seq.keep_exploring_requested.connect(func() -> void:
@@ -89,9 +78,9 @@ func _ready() -> void:
 	GameManager.shrine_opened.connect(menus.open_shrine)
 	GameManager.merchant_opened.connect(menus.open_merchant)
 	GameManager.quest_dialogue_requested.connect(menus.open_npc_dialogue)
-	GameManager.character_tome_requested.connect(func(tab: int) -> void:
+	GameManager.character_tome_requested.connect(func(_tab: int) -> void:
 		if not menus.is_any_open() and not full_map.is_open() and not ending_seq.is_active():
-			tome.open_tome(tab)
+			menus.open_inventory()
 	)
 	GameManager.full_map_requested.connect(_toggle_full_map)
 	GameManager.player_died.connect(_on_player_died)
@@ -106,7 +95,7 @@ func _toggle_full_map() -> void:
 		return
 	if full_map.is_open():
 		full_map.close_map()
-	elif not menus.is_any_open() and not tome.is_open():
+	elif not menus.is_any_open():
 		full_map.open_map()
 
 
@@ -116,8 +105,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if full_map.is_open():
 			full_map.close_map()
-		elif tome.is_open():
-			tome.close_tome()
 		elif menus.is_any_open():
 			if menus.active_modal != menus.death_panel and menus.active_modal != menus.victory_panel:
 				menus.close_all()
@@ -127,23 +114,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif InputMap.has_action("toggle_map") and event.is_action_pressed("toggle_map"):
 		_toggle_full_map()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("inventory"):
+	elif event.is_action_pressed("inventory") or (InputMap.has_action("character_tome") and event.is_action_pressed("character_tome")):
 		if full_map.is_open():
 			full_map.close_map()
-		elif tome.is_open():
-			tome.close_tome()
 		elif not menus.is_any_open():
 			menus.open_inventory()
 		elif menus.active_modal == menus.inventory_panel:
 			menus.close_all()
-		get_viewport().set_input_as_handled()
-	elif InputMap.has_action("character_tome") and event.is_action_pressed("character_tome"):
-		if full_map.is_open():
-			full_map.close_map()
-		elif tome.is_open():
-			tome.close_tome()
-		elif not menus.is_any_open():
-			tome.open_tome(0)
 		get_viewport().set_input_as_handled()
 
 

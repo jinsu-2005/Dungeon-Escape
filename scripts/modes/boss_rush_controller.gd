@@ -11,7 +11,6 @@ var player: PlayerController
 var screen_fx: ScreenFXOverlay
 var hud: GameHUD
 var menus: MenusOverlay
-var tome: CharacterTomeUI
 var profiler: ProfilerOverlay
 
 var current_round: int = 0
@@ -73,10 +72,6 @@ func _ready() -> void:
 	menus.name = "MenusOverlay"
 	add_child(menus)
 
-	tome = CharacterTomeUI.new()
-	tome.name = "CharacterTomeUI"
-	add_child(tome)
-
 	profiler = ProfilerOverlay.new()
 	profiler.name = "ProfilerOverlay"
 	add_child(profiler)
@@ -86,8 +81,6 @@ func _ready() -> void:
 		hud.touch_controls.look_delta.connect(player.add_touch_look_delta)
 	hud.touch_pause_pressed.connect(menus.open_pause)
 	hud.touch_inventory_pressed.connect(menus.open_inventory)
-	hud.touch_tome_pressed.connect(func() -> void: tome.open_tome(0))
-	hud.overdrive_clicked.connect(func() -> void: GameManager.try_trigger_overdrive())
 	hud.prompt_clicked.connect(func() -> void:
 		if player:
 			player.trigger_interact()
@@ -97,17 +90,11 @@ func _ready() -> void:
 	menus.respawn_requested.connect(_on_restart_rush)
 	menus.return_to_menu_requested.connect(_on_return_menu)
 	menus.play_again_requested.connect(_on_restart_rush)
-	if menus.has_signal("tome_requested"):
-		menus.connect("tome_requested", func(tab: int) -> void:
-			menus.close_all()
-			tome.open_tome(tab)
-		)
-	tome.closed.connect(_on_resume)
 
 	GameManager.shrine_opened.connect(menus.open_shrine)
-	GameManager.character_tome_requested.connect(func(tab: int) -> void:
+	GameManager.character_tome_requested.connect(func(_tab: int) -> void:
 		if not menus.is_any_open():
-			tome.open_tome(tab)
+			menus.open_inventory()
 	)
 	GameManager.player_died.connect(_on_player_died)
 	SaveManager.settings_changed.connect(_apply_graphics_settings)
@@ -134,27 +121,17 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		if tome.is_open():
-			tome.close_tome()
-		elif menus.is_any_open():
+		if menus.is_any_open():
 			if menus.active_modal != menus.death_panel and menus.active_modal != menus.victory_panel:
 				menus.close_all()
 		else:
 			menus.open_pause()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("inventory"):
-		if tome.is_open():
-			tome.close_tome()
-		elif not menus.is_any_open():
+	elif event.is_action_pressed("inventory") or (InputMap.has_action("character_tome") and event.is_action_pressed("character_tome")):
+		if not menus.is_any_open():
 			menus.open_inventory()
 		elif menus.active_modal == menus.inventory_panel:
 			menus.close_all()
-		get_viewport().set_input_as_handled()
-	elif InputMap.has_action("character_tome") and event.is_action_pressed("character_tome"):
-		if tome.is_open():
-			tome.close_tome()
-		elif not menus.is_any_open():
-			tome.open_tome(0)
 		get_viewport().set_input_as_handled()
 
 
